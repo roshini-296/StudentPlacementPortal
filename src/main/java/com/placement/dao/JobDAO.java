@@ -130,8 +130,8 @@ public class JobDAO {
         }
     }
 
-    public List> getAllApplications(Integer studentIdFilter) {
-        List> list = new ArrayList<>();
+    public List<Map<String, Object>> getAllApplications(Integer studentIdFilter) {
+        List<Map<String, Object>> list = new ArrayList<>();
         String sql = "SELECT a.app_id, a.status, a.applied_at, u.full_name, u.department, u.cgpa, u.resume_path, "
                 + "c.company_name, j.title, j.ctc_lpa "
                 + "FROM applications a JOIN users u ON a.student_id = u.user_id "
