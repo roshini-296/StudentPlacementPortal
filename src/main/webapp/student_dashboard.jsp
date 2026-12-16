@@ -103,7 +103,7 @@
                     <thead><tr><th>Company</th><th>Role</th><th>CTC</th><th>Status</th></tr></thead>
                     <tbody>
                     <%
-                        List> apps = (List>) request.getAttribute("applications");
+                        List<Map<String, Object>> apps = (List<Map<String, Object>>) request.getAttribute("applications");
                         if (apps != null) {
                             for (Map<String, Object> a : apps) {
                     %>

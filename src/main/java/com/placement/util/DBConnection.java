@@ -6,8 +6,8 @@ import java.sql.SQLException;
 
 public class DBConnection {
     private static final String URL = "jdbc:mysql://localhost:3306/placement_portal?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC";
-    private static final String USER = "root";
-    private static final String PASS = "your_mysql_password";
+    private static final String USER = "placement_user";
+    private static final String PASS = "Placement@123";
 
     static {
         try {

@@ -14,7 +14,8 @@ import java.util.List;
 import java.util.Map;
 
 public class UserDAO {
-    public boolean registerStudent(User user) {
+    // Returns: "OK" on success, "DUPLICATE" if email exists, or "DB_ERROR" on SQL failure
+    public String registerStudent(User user) {
         String sql = "INSERT INTO users (full_name, email, password_hash, role, department, cgpa, skills) VALUES (?, ?, ?, 'STUDENT', ?, ?, ?)";
         try (Connection con = DBConnection.getConnection();
              PreparedStatement ps = con.prepareStatement(sql)) {
@@ -24,10 +25,13 @@ public class UserDAO {
             ps.setString(4, user.getDepartment());
             ps.setDouble(5, user.getCgpa());
             ps.setString(6, user.getSkills());
-            return ps.executeUpdate() > 0;
+            return ps.executeUpdate() > 0 ? "OK" : "DB_ERROR";
         } catch (SQLException e) {
             e.printStackTrace();
-            return false;
+            if (e.getErrorCode() == 1062 || "23000".equals(e.getSQLState())) {
+                return "DUPLICATE";
+            }
+            return "DB_ERROR";
         }
     }
 

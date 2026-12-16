@@ -28,10 +28,13 @@ public class AuthServlet extends HttpServlet {
             u.setCgpa(Double.parseDouble(req.getParameter("cgpa")));
             u.setSkills(req.getParameter("skills"));
 
-            if (userDAO.registerStudent(u)) {
+            String result = userDAO.registerStudent(u);
+            if ("OK".equals(result)) {
                 resp.sendRedirect("login.jsp?msg=Registration+successful.+Please+login.");
-            } else {
+            } else if ("DUPLICATE".equals(result)) {
                 resp.sendRedirect("register.jsp?error=Email+already+exists.");
+            } else {
+                resp.sendRedirect("register.jsp?error=Database+error+during+registration.+Check+Tomcat+logs.");
             }
         } else if ("login".equals(action)) {
             User user = userDAO.authenticate(req.getParameter("email"), req.getParameter("password"));
