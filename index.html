@@ -106,7 +106,7 @@
       <div class="d-flex flex-wrap align-items-center gap-2">
         <input type="text" id="backendUrlInput" class="form-control form-control-sm" style="width: 240px;" placeholder="http://localhost:8080/StudentPlacementPortal" />
         <button type="button" class="btn btn-sm btn-outline-secondary" onclick="saveBackendUrl()">Set Backend</button>
-        <a id="backendLoginLink" href="http://localhost:8080/StudentPlacementPortal/login.jsp" target="_blank" rel="noopener" class="btn btn-sm btn-dark-slate">Tomcat Login</a>
+        <a id="backendLoginLink" href="http://localhost:8080/StudentPlacementPortal/index.html" target="_blank" rel="noopener" class="btn btn-sm btn-dark-slate">Open Tomcat App</a>
       </div>
     </div>
 
@@ -535,19 +535,23 @@
     let db = loadDb();
     function saveDb() { localStorage.setItem(DB_KEY, JSON.stringify(db)); }
 
+    function getBackendBase() {
+      return (localStorage.getItem(BACKEND_URL_KEY) || DEFAULT_BACKEND_URL).replace(/\/+$/, "");
+    }
+
     function applyBackendUrl(url) {
       const clean = (url || DEFAULT_BACKEND_URL).trim().replace(/\/+$/, "") || DEFAULT_BACKEND_URL;
       localStorage.setItem(BACKEND_URL_KEY, clean);
       const input = document.getElementById("backendUrlInput");
       const link = document.getElementById("backendLoginLink");
       if (input) input.value = clean;
-      if (link) link.href = `${clean}/login.jsp`;
+      if (link) link.href = `${clean}/index.html`;
     }
 
     function saveBackendUrl() {
       const val = document.getElementById("backendUrlInput").value;
       applyBackendUrl(val);
-      showBanner(`Backend URL updated to ${localStorage.getItem(BACKEND_URL_KEY)}`, "success");
+      showBanner(`Backend URL updated to ${getBackendBase()}`, "success");
     }
 
     function showBanner(text, type = "info") {
@@ -574,6 +578,36 @@
       else switchView("home");
     }
 
+    function openRoleDashboard(role, backendUrl) {
+      if (backendUrl) {
+        window.location.href = backendUrl;
+        return;
+      }
+      const upper = (role || "STUDENT").toUpperCase();
+      if (upper === "ADMIN") routeByRole("ADMIN");
+      else if (upper === "FACULTY") routeByRole("FACULTY");
+      else routeByRole("STUDENT");
+    }
+
+    async function submitToAuthServlet(paramsObj) {
+      const res = await fetch(`${getBackendBase()}/auth`, {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        credentials: "include",
+        body: new URLSearchParams(paramsObj)
+      });
+
+      const contentType = res.headers.get("content-type") || "";
+      if (contentType.includes("application/json")) {
+        const data = await res.json();
+        return { ok: res.ok && data.ok !== false, data, redirectedUrl: data.dashboardUrl || null };
+      }
+      if (res.redirected) {
+        return { ok: res.ok, data: null, redirectedUrl: res.url };
+      }
+      return { ok: res.ok, data: null, redirectedUrl: null };
+    }
+
     function quickSignIn(email) {
       const user = db.users.find(u => u.email.toLowerCase() === email.toLowerCase());
       if (!user) return;
@@ -583,46 +617,84 @@
       routeByRole(user.role);
     }
 
-    function loginUser(e) {
+    async function loginUser(e) {
       e.preventDefault();
       const email = document.getElementById("login_email").value.trim().toLowerCase();
       const password = document.getElementById("login_password").value;
-      const user = db.users.find(u => u.email.toLowerCase() === email);
-      if (!user) return showBanner("No account found with that email.", "danger");
 
-      const validPassword =
-        (user.plain_demo_pass && user.plain_demo_pass === password) ||
-        (email === "admin@college.edu" && password === "Admin@123") ||
-        (email === "faculty@college.edu" && password === "Admin@123");
-
-      if (!validPassword) return showBanner("Invalid credentials for this account.", "danger");
-
-      db.sessionUserId = user.user_id;
-      saveDb();
-      showBanner(`Welcome back, ${user.full_name} (${user.role}).`, "success");
-      routeByRole(user.role);
+      try {
+        const result = await submitToAuthServlet({ action: "login", email, password });
+        if (!result.ok) {
+          return showBanner(result.data?.message || "Invalid email or password.", "danger");
+        }
+        const role = (result.data?.role || "STUDENT").toUpperCase();
+        const matched = db.users.find(u => u.email.toLowerCase() === email) || {
+          user_id: result.data?.user_id || 99,
+          full_name: result.data?.full_name || email,
+          email,
+          role,
+          department: result.data?.department || "CSE",
+          cgpa: result.data?.cgpa || 0
+        };
+        db.sessionUserId = matched.user_id;
+        saveDb();
+        showBanner(`Signed in via /auth as ${matched.full_name} (${role}).`, "success");
+        openRoleDashboard(role, result.redirectedUrl);
+        return;
+      } catch (_err) {
+        const user = db.users.find(u => u.email.toLowerCase() === email);
+        if (!user) return showBanner("Backend unreachable and no local user found.", "danger");
+        const validPassword =
+          (user.plain_demo_pass && user.plain_demo_pass === password) ||
+          (email === "admin@college.edu" && password === "Admin@123") ||
+          (email === "faculty@college.edu" && password === "Admin@123");
+        if (!validPassword) return showBanner("Invalid credentials for this account.", "danger");
+        db.sessionUserId = user.user_id;
+        saveDb();
+        showBanner(`Backend offline — opened local ${user.role} view.`, "warning");
+        routeByRole(user.role);
+      }
     }
 
-    function registerStudent(e) {
+    async function registerStudent(e) {
       e.preventDefault();
       const full_name = document.getElementById("reg_full_name").value.trim();
       const email = document.getElementById("reg_email").value.trim().toLowerCase();
       const department = document.getElementById("reg_department").value;
-      const cgpa = parseFloat(document.getElementById("reg_cgpa").value) || 0.0;
+      const cgpa = String(parseFloat(document.getElementById("reg_cgpa").value) || 0.0);
       const skills = document.getElementById("reg_skills").value.trim();
       const password = document.getElementById("reg_password").value;
+
+      try {
+        const result = await submitToAuthServlet({
+          action: "register",
+          full_name,
+          email,
+          department,
+          cgpa,
+          skills,
+          password,
+          role: "STUDENT"
+        });
+        if (!result.ok) {
+          return showBanner(result.data?.message || "Registration failed in database.", "danger");
+        }
+        showBanner("Registered via /auth. Opening Student dashboard...", "success");
+        openRoleDashboard("STUDENT", result.redirectedUrl);
+        return;
+      } catch (_err) {
+        showBanner("Backend unreachable — saved locally in browser storage.", "warning");
+      }
 
       if (db.users.some(u => u.email.toLowerCase() === email)) {
         return showBanner("Email is already registered. Please log in.", "warning");
       }
 
       const nextId = db.users.reduce((max, u) => Math.max(max, u.user_id), 0) + 1;
-      db.users.push({ user_id: nextId, full_name, email, plain_demo_pass: password, role: "STUDENT", department, cgpa, skills, resume_path: null, is_placed: false });
+      db.users.push({ user_id: nextId, full_name, email, plain_demo_pass: password, role: "STUDENT", department, cgpa: parseFloat(cgpa), skills, resume_path: null, is_placed: false });
       saveDb();
-      showBanner("Student account registered. You can now log in.", "success");
-      document.getElementById("login_email").value = email;
-      document.getElementById("login_password").value = password;
-      switchView("login");
+      db.sessionUserId = nextId;
+      routeByRole("STUDENT");
     }
 
     function logout() {
