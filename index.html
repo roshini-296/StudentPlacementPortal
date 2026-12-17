@@ -254,17 +254,35 @@
         </div>
       </div>
 
-      <div class="row g-4">
+      <div class="row g-4 mb-4">
         <div class="col-lg-7">
-          <div class="portal-card p-4">
+          <div class="portal-card p-4 h-100">
             <h6 class="fw-semibold mb-3">Open Job Drives</h6>
             <div id="studentJobsContainer" class="vstack gap-3"></div>
           </div>
         </div>
         <div class="col-lg-5">
-          <div class="portal-card p-4">
+          <div class="portal-card p-4 mb-4">
             <h6 class="fw-semibold mb-3">My Applications</h6>
             <div id="studentAppsContainer" class="vstack gap-2 small"></div>
+          </div>
+          <div class="portal-card p-4">
+            <h6 class="fw-semibold mb-3">Submit Success Story</h6>
+            <form onsubmit="submitStudentStory(event)">
+              <div class="row g-2 mb-2">
+                <div class="col-sm-6">
+                  <input type="text" id="stu_story_company" class="form-control form-control-sm" placeholder="Company Name" required />
+                </div>
+                <div class="col-sm-6">
+                  <input type="text" id="stu_story_role" class="form-control form-control-sm" placeholder="Role Offered" required />
+                </div>
+              </div>
+              <div class="mb-2">
+                <input type="number" step="0.01" id="stu_story_package" class="form-control form-control-sm" placeholder="Package (LPA)" required value="6.50" />
+              </div>
+              <textarea id="stu_story_text" rows="2" class="form-control form-control-sm mb-2" placeholder="Your interview & preparation experience..." required></textarea>
+              <button type="submit" class="btn btn-dark-slate btn-sm px-3">Send for Approval</button>
+            </form>
           </div>
         </div>
       </div>
@@ -336,7 +354,7 @@
                   <input type="text" id="job_branches" class="form-control form-control-sm" placeholder="Branches" required value="CSE,ECE" />
                 </div>
               </div>
-              <div class="row g-2 mb-3">
+              <div class="row g-2 mb-2">
                 <div class="col-sm-6">
                   <input type="date" id="job_deadline" class="form-control form-control-sm" required value="2027-02-15" />
                 </div>
@@ -344,6 +362,7 @@
                   <input type="text" id="job_location" class="form-control form-control-sm" placeholder="Location" value="Hyderabad" />
                 </div>
               </div>
+              <textarea id="job_description" rows="2" class="form-control form-control-sm mb-3" placeholder="Role responsibilities, eligibility notes, selection rounds..."></textarea>
               <button type="submit" class="btn btn-dark-slate btn-sm px-3">Publish Job</button>
             </form>
           </div>
@@ -386,6 +405,11 @@
         </div>
       </div>
 
+      <div class="portal-card p-4 mb-4">
+        <h6 class="fw-semibold mb-3">Pending Success Stories Approval</h6>
+        <div id="pendingStoriesContainer" class="vstack gap-2 small"></div>
+      </div>
+
       <div class="portal-card p-4">
         <h6 class="fw-semibold mb-3">Applications Management</h6>
         <div class="table-responsive">
@@ -422,6 +446,26 @@
     </section>
   </main>
 
+  <!-- JOB DETAILS MODAL -->
+  <div class="modal fade" id="jobDetailsModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+      <div class="modal-content border-0 shadow">
+        <div class="modal-header">
+          <div>
+            <h5 class="modal-title fw-bold mb-0" id="detailJobTitle">Job Title</h5>
+            <small class="text-secondary" id="detailCompanyMeta"></small>
+          </div>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body" id="detailJobBody"></div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Close</button>
+          <button type="button" class="btn btn-dark-slate btn-sm" id="detailApplyBtn">Apply Now</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <footer class="border-top py-3 bg-white small text-secondary">
     <div class="container d-flex justify-content-between">
       <span>Student Placement Portal</span>
@@ -429,9 +473,11 @@
     </div>
   </footer>
 
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
   <script>
     const DB_KEY = "placement_portal_db_v1";
     let placementChart = null;
+    let jobModalInstance = null;
 
     const initialData = {
       sessionUserId: null,
@@ -445,8 +491,8 @@
         { company_id: 2, company_name: "Atlassian", industry: "Enterprise Software", location: "Bengaluru", website: "https://www.atlassian.com" }
       ],
       jobs: [
-        { job_id: 1, company_id: 1, title: "Systems Engineer", description: "Full-stack enterprise application development.", ctc_lpa: 6.50, min_cgpa: 7.00, eligible_branches: "CSE,ECE,EEE", deadline: "2027-02-28", status: "OPEN" },
-        { job_id: 2, company_id: 2, title: "Software Engineer", description: "Backend and cloud engineering role.", ctc_lpa: 14.00, min_cgpa: 8.00, eligible_branches: "CSE", deadline: "2027-03-15", status: "OPEN" }
+        { job_id: 1, company_id: 1, title: "Systems Engineer", description: "Work on full-stack web applications, database integration, and agile delivery teams.", ctc_lpa: 6.50, min_cgpa: 7.00, eligible_branches: "CSE,ECE,EEE", deadline: "2027-02-28", status: "OPEN" },
+        { job_id: 2, company_id: 2, title: "Software Engineer", description: "Build reliable backend services and collaborate across product engineering squads.", ctc_lpa: 14.00, min_cgpa: 8.00, eligible_branches: "CSE", deadline: "2027-03-15", status: "OPEN" }
       ],
       applications: [
         { app_id: 1, job_id: 1, student_id: 3, status: "SHORTLISTED" }
@@ -564,6 +610,54 @@
       renderStudent();
     }
 
+    function checkJobEligibility(user, job) {
+      const branches = (job.eligible_branches || "").split(",").map(b => b.trim().toUpperCase()).filter(Boolean);
+      const cgpaOk = Number(user.cgpa || 0) >= Number(job.min_cgpa);
+      const branchOk = branches.length === 0 || branches.includes((user.department || "").toUpperCase());
+      return { eligible: cgpaOk && branchOk, cgpaOk, branchOk, branches };
+    }
+
+    function openJobDetails(jobId) {
+      const job = db.jobs.find(j => j.job_id === jobId);
+      if (!job) return;
+      const company = db.companies.find(c => c.company_id === job.company_id) || {};
+      const u = currentUser() || db.users.find(item => item.role === "STUDENT");
+      const elig = checkJobEligibility(u, job);
+
+      document.getElementById("detailJobTitle").textContent = `${job.title} — ${company.company_name || "Company"}`;
+      document.getElementById("detailCompanyMeta").textContent =
+        `${company.industry || "Campus Drive"} · ${company.location || "Campus"} · Deadline: ${job.deadline}`;
+
+      document.getElementById("detailJobBody").innerHTML = `
+        <p class="mb-3">${job.description || "Role details will be shared during the pre-placement talk."}</p>
+        <div class="row g-2 small mb-3">
+          <div class="col-sm-4"><div class="border rounded-3 p-2 bg-light"><strong>Package:</strong> ${Number(job.ctc_lpa).toFixed(2)} LPA</div></div>
+          <div class="col-sm-4"><div class="border rounded-3 p-2 bg-light"><strong>Min CGPA:</strong> ${Number(job.min_cgpa).toFixed(2)}</div></div>
+          <div class="col-sm-4"><div class="border rounded-3 p-2 bg-light"><strong>Branches:</strong> ${job.eligible_branches}</div></div>
+        </div>
+        <div class="small">
+          <strong>Your Eligibility (${u.full_name}, ${u.department}, CGPA ${Number(u.cgpa).toFixed(2)}):</strong>
+          <span class="pill-tag ms-1">${elig.eligible ? "ELIGIBLE" : "CHECK CRITERIA"}</span>
+          <div class="text-secondary mt-1">
+            CGPA check: ${elig.cgpaOk ? "Passed" : `Requires ${Number(job.min_cgpa).toFixed(2)}`} ·
+            Branch check: ${elig.branchOk ? "Passed" : `Requires ${job.eligible_branches}`}
+          </div>
+          ${company.website ? `<div class="mt-2"><a href="${company.website}" target="_blank" rel="noopener">Company Website</a></div>` : ""}
+        </div>
+      `;
+
+      const applyBtn = document.getElementById("detailApplyBtn");
+      applyBtn.onclick = () => {
+        applyToJob(job.job_id);
+        if (jobModalInstance) jobModalInstance.hide();
+      };
+
+      if (!jobModalInstance) {
+        jobModalInstance = new bootstrap.Modal(document.getElementById("jobDetailsModal"));
+      }
+      jobModalInstance.show();
+    }
+
     function applyToJob(jobId) {
       const user = currentUser();
       if (!user || user.role !== "STUDENT") return showBanner("Sign in as a STUDENT to apply for drives.", "warning");
@@ -588,6 +682,7 @@
       const eligible_branches = document.getElementById("job_branches").value.trim().toUpperCase();
       const deadline = document.getElementById("job_deadline").value;
       const location = document.getElementById("job_location").value.trim() || "Campus";
+      const description = document.getElementById("job_description").value.trim() || `${company_name} hiring for ${title}.`;
 
       let company = db.companies.find(c => c.company_name.toLowerCase() === company_name.toLowerCase());
       if (!company) {
@@ -597,11 +692,37 @@
       }
 
       const nextJobId = db.jobs.reduce((max, j) => Math.max(max, j.job_id), 0) + 1;
-      db.jobs.push({ job_id: nextJobId, company_id: company.company_id, title, description: `${company_name} hiring for ${title}.`, ctc_lpa, min_cgpa, eligible_branches, deadline, status: "OPEN" });
+      db.jobs.push({ job_id: nextJobId, company_id: company.company_id, title, description, ctc_lpa, min_cgpa, eligible_branches, deadline, status: "OPEN" });
       saveDb();
       e.target.reset();
       showBanner(`Published ${title} at ${company_name}.`, "success");
       renderStudent();
+    }
+
+    function submitStudentStory(e) {
+      e.preventDefault();
+      const u = currentUser();
+      if (!u || u.role !== "STUDENT") return showBanner("Please log in as a student first.", "warning");
+      const company_name = document.getElementById("stu_story_company").value.trim();
+      const role_offered = document.getElementById("stu_story_role").value.trim();
+      const package_lpa = parseFloat(document.getElementById("stu_story_package").value);
+      const experience_text = document.getElementById("stu_story_text").value.trim();
+
+      const nextStoryId = db.success_stories.reduce((max, s) => Math.max(max, s.story_id), 0) + 1;
+      db.success_stories.unshift({
+        story_id: nextStoryId,
+        student_id: u.user_id,
+        student_name_display: u.full_name,
+        company_name,
+        role_offered,
+        package_lpa,
+        experience_text,
+        approved: false
+      });
+      saveDb();
+      e.target.reset();
+      showBanner("Story submitted for Placement Admin approval.", "success");
+      renderAdmin();
     }
 
     function createSuccessStory(e) {
@@ -617,6 +738,16 @@
       saveDb();
       e.target.reset();
       showBanner("Success story published.", "success");
+      renderStories();
+    }
+
+    function approveStory(storyId) {
+      const story = db.success_stories.find(s => s.story_id === storyId);
+      if (!story) return;
+      story.approved = true;
+      saveDb();
+      showBanner("Success story approved and published.", "success");
+      renderAdmin();
       renderStories();
     }
 
@@ -683,17 +814,19 @@
         `${u.full_name} · ${u.department || "CSE"} · CGPA ${Number(u.cgpa || 0).toFixed(2)} · Resume: ${u.resume_path || "Not uploaded"}`;
 
       document.getElementById("studentJobsContainer").innerHTML = db.jobs.map(job => {
-        const branches = (job.eligible_branches || "").split(",").map(b => b.trim().toUpperCase());
-        const eligible = Number(u.cgpa || 0) >= Number(job.min_cgpa) && branches.includes((u.department || "").toUpperCase());
+        const elig = checkJobEligibility(u, job);
         return `
-          <div class="border rounded-3 p-3 d-flex justify-content-between align-items-center gap-3">
+          <div class="border rounded-3 p-3 d-flex flex-wrap justify-content-between align-items-center gap-3">
             <div>
               <div class="fw-semibold">${getCompanyName(job.company_id)} — ${job.title}</div>
               <div class="small text-secondary">${Number(job.ctc_lpa).toFixed(2)} LPA · Min CGPA ${Number(job.min_cgpa).toFixed(2)} · Branches: ${job.eligible_branches} · Deadline: ${job.deadline}</div>
             </div>
-            <button class="btn btn-sm ${eligible ? "btn-dark-slate" : "btn-outline-secondary"}" onclick="applyToJob(${job.job_id})">
-              ${eligible ? "Apply" : "Apply (Check Criteria)"}
-            </button>
+            <div class="d-flex gap-2">
+              <button class="btn btn-sm btn-outline-secondary" onclick="openJobDetails(${job.job_id})">Details</button>
+              <button class="btn btn-sm ${elig.eligible ? "btn-dark-slate" : "btn-outline-secondary"}" onclick="applyToJob(${job.job_id})">
+                ${elig.eligible ? "Apply" : "Apply"}
+              </button>
+            </div>
           </div>
         `;
       }).join("");
@@ -731,6 +864,18 @@
     }
 
     function renderAdmin() {
+      const pending = db.success_stories.filter(s => !s.approved);
+      document.getElementById("pendingStoriesContainer").innerHTML = pending.length
+        ? pending.map(st => `
+            <div class="border rounded-3 p-2 d-flex justify-content-between align-items-center gap-2 bg-light">
+              <div>
+                <strong>${st.student_name_display}</strong> · ${st.company_name} (${st.role_offered}) — "${st.experience_text}"
+              </div>
+              <button class="btn btn-sm btn-dark-slate" onclick="approveStory(${st.story_id})">Approve</button>
+            </div>
+          `).join("")
+        : `<div class="text-secondary">No pending stories to review.</div>`;
+
       const statuses = ["APPLIED", "SHORTLISTED", "INTERVIEW", "SELECTED", "REJECTED"];
       document.getElementById("adminAppsTable").innerHTML = db.applications.map(a => {
         const student = db.users.find(u => u.user_id === a.student_id);
