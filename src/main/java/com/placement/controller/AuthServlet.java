@@ -127,7 +127,7 @@ public class AuthServlet extends HttpServlet {
             User newUser = new User();
             newUser.setFullName(fullName.trim());
             newUser.setEmail(cleanEmail);
-            newUser.setPassword(password);
+            // Removed newUser.setPassword(password) — check how UserDAO.registerStudent hashes/reads password
             newUser.setRole("STUDENT");
             newUser.setDepartment(department != null && !department.trim().isEmpty() ? department.trim() : "CSE");
             newUser.setCgpa(cgpa);
