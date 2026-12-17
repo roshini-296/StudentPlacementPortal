@@ -154,7 +154,7 @@
             <span class="pill-tag mb-2">STUDENT</span>
             <h6 class="fw-semibold mt-2">Student Portal</h6>
             <p class="text-secondary small mb-3">Verify CGPA &amp; branch eligibility, attach resume PDF, and apply to open roles.</p>
-            <button class="btn btn-sm btn-outline-secondary" onclick="quickSignIn('student@college.edu')">Open Student View</button>
+            <button class="btn btn-sm btn-outline-secondary" onclick="switchView('login')">Login as Student</button>
           </div>
         </div>
         <div class="col-md-4">
@@ -162,7 +162,7 @@
             <span class="pill-tag mb-2">FACULTY</span>
             <h6 class="fw-semibold mt-2">Faculty Portal</h6>
             <p class="text-secondary small mb-3">Track department students, placement readiness, and application stages.</p>
-            <button class="btn btn-sm btn-outline-secondary" onclick="quickSignIn('faculty@college.edu')">Open Faculty View</button>
+            <button class="btn btn-sm btn-outline-secondary" onclick="switchView('login')">Login as Faculty</button>
           </div>
         </div>
         <div class="col-md-4">
@@ -170,7 +170,7 @@
             <span class="pill-tag mb-2">ADMIN</span>
             <h6 class="fw-semibold mt-2">Placement Admin Portal</h6>
             <p class="text-secondary small mb-3">Create company drives, update candidate statuses, and approve placement stories.</p>
-            <button class="btn btn-sm btn-outline-secondary" onclick="quickSignIn('admin@college.edu')">Open Admin View</button>
+            <button class="btn btn-sm btn-outline-secondary" onclick="switchView('login')">Login as Admin</button>
           </div>
         </div>
       </div>
@@ -183,7 +183,7 @@
           <div class="portal-card p-4 p-md-5">
             <span class="pill-tag mb-2">STUDENT SIGN UP</span>
             <h4 class="fw-bold mt-2 mb-1">Student Registration</h4>
-            <p class="text-secondary small mb-4">Creates a new <code>STUDENT</code> account in the portal.</p>
+            <p class="text-secondary small mb-4">Creates a new <code>STUDENT</code> account in the database.</p>
             <form onsubmit="registerStudent(event)">
               <div class="mb-3">
                 <label class="form-label small fw-medium">Full Name</label>
@@ -215,7 +215,7 @@
               </div>
               <div class="mb-4">
                 <label class="form-label small fw-medium">Password</label>
-                <input type="password" id="reg_password" class="form-control" required placeholder="Enter password" />
+                <input type="password" id="reg_password" class="form-control" required placeholder="At least 6 characters" />
               </div>
               <div class="d-flex justify-content-between align-items-center">
                 <button type="submit" class="btn btn-dark-slate px-4">Register</button>
@@ -234,22 +234,20 @@
           <div class="portal-card p-4 p-md-5">
             <span class="pill-tag mb-2">AUTHENTICATION</span>
             <h4 class="fw-bold mt-2 mb-1">Portal Login</h4>
-            <p class="text-secondary small mb-4">Sign in to your Student, Faculty, or Placement Admin account.</p>
+            <p class="text-secondary small mb-4">Sign in with your registered account from the database.</p>
             <form onsubmit="loginUser(event)">
               <div class="mb-3">
                 <label class="form-label small fw-medium">Email</label>
-                <input type="email" id="login_email" class="form-control" required value="admin@college.edu" />
+                <input type="email" id="login_email" class="form-control" required placeholder="roshini123@gmail.com" />
               </div>
               <div class="mb-4">
                 <label class="form-label small fw-medium">Password</label>
-                <input type="password" id="login_password" class="form-control" required value="Admin@123" />
+                <input type="password" id="login_password" class="form-control" required placeholder="Enter password" />
               </div>
               <button type="submit" class="btn btn-dark-slate w-100 mb-3">Sign In</button>
             </form>
-            <div class="border-top pt-3 small text-secondary">
-              <div><strong>Admin:</strong> admin@college.edu / Admin@123</div>
-              <div><strong>Faculty:</strong> faculty@college.edu / Admin@123</div>
-              <div><strong>Student:</strong> student@college.edu / Student@123</div>
+            <div class="border-top pt-3 small text-secondary text-center">
+              New student? <a href="#" class="text-decoration-none" onclick="switchView('register')">Register here</a>
             </div>
           </div>
         </div>
@@ -493,16 +491,13 @@
     const DB_KEY = "placement_portal_db_v1";
     const BACKEND_URL_KEY = "placement_portal_backend_url";
     const DEFAULT_BACKEND_URL = "http://localhost:8080/StudentPlacementPortal";
+    const EMAIL_REGEX = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
     let placementChart = null;
     let jobModalInstance = null;
 
     const initialData = {
       sessionUserId: null,
-      users: [
-        { user_id: 1, full_name: "Placement Officer", email: "admin@college.edu", plain_demo_pass: "Admin@123", role: "ADMIN", department: "T&P Cell", cgpa: 0.0, skills: "", resume_path: null, is_placed: false },
-        { user_id: 2, full_name: "Dr. S. Rao", email: "faculty@college.edu", plain_demo_pass: "Admin@123", role: "FACULTY", department: "CSE", cgpa: 0.0, skills: "", resume_path: null, is_placed: false },
-        { user_id: 3, full_name: "Roshini K.", email: "student@college.edu", plain_demo_pass: "Student@123", role: "STUDENT", department: "CSE", cgpa: 8.85, skills: "Java, JSP, Servlets, MySQL", resume_path: "uploads/resumes/roshini_resume.pdf", is_placed: false }
-      ],
+      users: [],
       companies: [
         { company_id: 1, company_name: "Infosys", industry: "IT Services", location: "Hyderabad", website: "https://www.infosys.com" },
         { company_id: 2, company_name: "Atlassian", industry: "Enterprise Software", location: "Bengaluru", website: "https://www.atlassian.com" }
@@ -511,9 +506,7 @@
         { job_id: 1, company_id: 1, title: "Systems Engineer", description: "Work on full-stack web applications, database integration, and agile delivery teams.", ctc_lpa: 6.50, min_cgpa: 7.00, eligible_branches: "CSE,ECE,EEE", deadline: "2027-02-28", status: "OPEN" },
         { job_id: 2, company_id: 2, title: "Software Engineer", description: "Build reliable backend services and collaborate across product engineering squads.", ctc_lpa: 14.00, min_cgpa: 8.00, eligible_branches: "CSE", deadline: "2027-03-15", status: "OPEN" }
       ],
-      applications: [
-        { app_id: 1, job_id: 1, student_id: 3, status: "SHORTLISTED" }
-      ],
+      applications: [],
       notifications: [
         { notif_id: 1, target_role: "ALL", user_id: null, message: "Campus placement drives are open for eligible branches." },
         { notif_id: 2, target_role: "STUDENT", user_id: null, message: "Upload your updated PDF resume before applying to upcoming drives." }
@@ -572,49 +565,65 @@
     }
 
     function routeByRole(role) {
-      if (role === "STUDENT") switchView("student");
-      else if (role === "FACULTY") switchView("faculty");
-      else if (role === "ADMIN") switchView("admin");
+      const upper = (role || "").toUpperCase();
+      if (upper === "STUDENT") switchView("student");
+      else if (upper === "FACULTY") switchView("faculty");
+      else if (upper === "ADMIN") switchView("admin");
       else switchView("home");
-    }
-
-    function openRoleDashboard(role, backendUrl) {
-      if (backendUrl) {
-        window.location.href = backendUrl;
-        return;
-      }
-      const upper = (role || "STUDENT").toUpperCase();
-      if (upper === "ADMIN") routeByRole("ADMIN");
-      else if (upper === "FACULTY") routeByRole("FACULTY");
-      else routeByRole("STUDENT");
     }
 
     async function submitToAuthServlet(paramsObj) {
       const res = await fetch(`${getBackendBase()}/auth`, {
         method: "POST",
-        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        headers: { "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8" },
         credentials: "include",
-        body: new URLSearchParams(paramsObj)
+        body: new URLSearchParams(paramsObj).toString()
       });
 
       const contentType = res.headers.get("content-type") || "";
-      if (contentType.includes("application/json")) {
-        const data = await res.json();
-        return { ok: res.ok && data.ok !== false, data, redirectedUrl: data.dashboardUrl || null };
+      if (!contentType.includes("application/json")) {
+        return { ok: false, data: { error: "Backend returned a non-JSON response." } };
       }
-      if (res.redirected) {
-        return { ok: res.ok, data: null, redirectedUrl: res.url };
-      }
-      return { ok: res.ok, data: null, redirectedUrl: null };
+
+      const data = await res.json();
+      return { ok: res.ok && data.ok !== false, data };
     }
 
-    function quickSignIn(email) {
-      const user = db.users.find(u => u.email.toLowerCase() === email.toLowerCase());
-      if (!user) return;
-      db.sessionUserId = user.user_id;
+    function upsertAuthenticatedUser(data, fallbackEmail) {
+      const userId = Number(data.userId ?? data.user_id ?? 0);
+      const email = (data.email || fallbackEmail || "").trim().toLowerCase();
+      const role = (data.role || "STUDENT").toUpperCase();
+      const fullName = data.fullName || data.full_name || email;
+      const department = data.department || "CSE";
+      const cgpa = Number(data.cgpa ?? 0);
+
+      let existing = db.users.find(u => (userId && u.user_id === userId) || (email && u.email.toLowerCase() === email));
+      if (!existing) {
+        existing = {
+          user_id: userId || Date.now(),
+          full_name: fullName,
+          email,
+          role,
+          department,
+          cgpa,
+          skills: "",
+          resume_path: null,
+          is_placed: Boolean(data.placed)
+        };
+        db.users.push(existing);
+      } else {
+        if (userId) existing.user_id = userId;
+        existing.full_name = fullName;
+        existing.email = email;
+        existing.role = role;
+        existing.department = department;
+        existing.cgpa = cgpa;
+        existing.is_placed = Boolean(data.placed);
+      }
+
+      db.sessionUserId = existing.user_id;
       saveDb();
-      showBanner(`Signed in as ${user.full_name} (${user.role}).`, "success");
-      routeByRole(user.role);
+      return existing;
     }
 
     async function loginUser(e) {
@@ -622,53 +631,57 @@
       const email = document.getElementById("login_email").value.trim().toLowerCase();
       const password = document.getElementById("login_password").value;
 
+      if (!email || !password) {
+        return showBanner("Please enter both email and password.", "danger");
+      }
+
+      if (!EMAIL_REGEX.test(email)) {
+        return showBanner("Please enter a valid email address (e.g. name@college.edu).", "danger");
+      }
+
       try {
         const result = await submitToAuthServlet({ action: "login", email, password });
-        if (!result.ok) {
-          return showBanner(result.data?.message || "Invalid email or password.", "danger");
+        if (!result.ok || !result.data) {
+          return showBanner(
+            result.data?.error || result.data?.message || "Invalid email or password. Only registered users can log in.",
+            "danger"
+          );
         }
-        const role = (result.data?.role || "STUDENT").toUpperCase();
-        const matched = db.users.find(u => u.email.toLowerCase() === email) || {
-          user_id: result.data?.user_id || 99,
-          full_name: result.data?.full_name || email,
-          email,
-          role,
-          department: result.data?.department || "CSE",
-          cgpa: result.data?.cgpa || 0
-        };
-        db.sessionUserId = matched.user_id;
-        saveDb();
-        showBanner(`Signed in via /auth as ${matched.full_name} (${role}).`, "success");
-        openRoleDashboard(role, result.redirectedUrl);
-        return;
-      } catch (_err) {
-        const user = db.users.find(u => u.email.toLowerCase() === email);
-        if (!user) return showBanner("Backend unreachable and no local user found.", "danger");
-        const validPassword =
-          (user.plain_demo_pass && user.plain_demo_pass === password) ||
-          (email === "admin@college.edu" && password === "Admin@123") ||
-          (email === "faculty@college.edu" && password === "Admin@123");
-        if (!validPassword) return showBanner("Invalid credentials for this account.", "danger");
-        db.sessionUserId = user.user_id;
-        saveDb();
-        showBanner(`Backend offline — opened local ${user.role} view.`, "warning");
+
+        const user = upsertAuthenticatedUser(result.data, email);
+        showBanner(`Signed in from database as ${user.full_name} (${user.role}).`, "success");
         routeByRole(user.role);
+      } catch (_err) {
+        return showBanner("Cannot reach backend server (/auth). Start Tomcat 9 & MySQL and try again.", "danger");
       }
     }
 
     async function registerStudent(e) {
       e.preventDefault();
-      const full_name = document.getElementById("reg_full_name").value.trim();
+      const fullName = document.getElementById("reg_full_name").value.trim();
       const email = document.getElementById("reg_email").value.trim().toLowerCase();
       const department = document.getElementById("reg_department").value;
       const cgpa = String(parseFloat(document.getElementById("reg_cgpa").value) || 0.0);
       const skills = document.getElementById("reg_skills").value.trim();
       const password = document.getElementById("reg_password").value;
 
+      if (!fullName || !email || !password) {
+        return showBanner("Name, email, and password are required.", "danger");
+      }
+
+      if (!EMAIL_REGEX.test(email)) {
+        return showBanner("Please enter a valid email address.", "danger");
+      }
+
+      if (password.length < 6) {
+        return showBanner("Password must be at least 6 characters long.", "danger");
+      }
+
       try {
         const result = await submitToAuthServlet({
           action: "register",
-          full_name,
+          fullName,
+          full_name: fullName,
           email,
           department,
           cgpa,
@@ -676,324 +689,273 @@
           password,
           role: "STUDENT"
         });
-        if (!result.ok) {
-          return showBanner(result.data?.message || "Registration failed in database.", "danger");
+
+        if (!result.ok || !result.data) {
+          return showBanner(
+            result.data?.error || result.data?.message || "Registration failed in database.",
+            "danger"
+          );
         }
-        showBanner("Registered via /auth. Opening Student dashboard...", "success");
-        openRoleDashboard("STUDENT", result.redirectedUrl);
-        return;
+
+        const user = upsertAuthenticatedUser({ ...result.data, role: "STUDENT", department, cgpa }, email);
+        if (skills) user.skills = skills;
+        saveDb();
+        showBanner(`Registered and signed in as ${user.full_name} (STUDENT).`, "success");
+        routeByRole("STUDENT");
       } catch (_err) {
-        showBanner("Backend unreachable — saved locally in browser storage.", "warning");
+        return showBanner("Cannot reach backend server (/auth). Start Tomcat 9 & MySQL and try again.", "danger");
       }
-
-      if (db.users.some(u => u.email.toLowerCase() === email)) {
-        return showBanner("Email is already registered. Please log in.", "warning");
-      }
-
-      const nextId = db.users.reduce((max, u) => Math.max(max, u.user_id), 0) + 1;
-      db.users.push({ user_id: nextId, full_name, email, plain_demo_pass: password, role: "STUDENT", department, cgpa: parseFloat(cgpa), skills, resume_path: null, is_placed: false });
-      saveDb();
-      db.sessionUserId = nextId;
-      routeByRole("STUDENT");
     }
 
     function logout() {
       db.sessionUserId = null;
       saveDb();
-      showBanner("Logged out.");
+      showBanner("Logged out.", "info");
       switchView("home");
     }
 
-    function uploadResume(e) {
+    function getCompany(id) {
+      return db.companies.find(c => c.company_id === id) || { company_name: "Company", location: "India", industry: "IT", website: "#" };
+    }
+
+    function isEligible(student, job) {
+      const branches = (job.eligible_branches || "").split(",").map(s => s.trim().toUpperCase()).filter(Boolean);
+      const branchOk = branches.length === 0 || branches.includes((student.department || "").toUpperCase());
+      const cgpaOk = Number(student.cgpa || 0) >= Number(job.min_cgpa || 0);
+      return { eligible: branchOk && cgpaOk, branchOk, cgpaOk };
+    }
+
+    function renderAll() {
       const user = currentUser();
-      const file = e.target.files[0];
-      if (!file || !user || user.role !== "STUDENT") return;
-      user.resume_path = `uploads/resumes/${file.name}`;
-      saveDb();
-      showBanner(`Resume updated: ${user.resume_path}`, "success");
-      renderStudent();
-    }
-
-    function checkJobEligibility(user, job) {
-      const branches = (job.eligible_branches || "").split(",").map(b => b.trim().toUpperCase()).filter(Boolean);
-      const cgpaOk = Number(user.cgpa || 0) >= Number(job.min_cgpa);
-      const branchOk = branches.length === 0 || branches.includes((user.department || "").toUpperCase());
-      return { eligible: cgpaOk && branchOk, cgpaOk, branchOk, branches };
-    }
-
-    function openJobDetails(jobId) {
-      const job = db.jobs.find(j => j.job_id === jobId);
-      if (!job) return;
-      const company = db.companies.find(c => c.company_id === job.company_id) || {};
-      const u = currentUser() || db.users.find(item => item.role === "STUDENT");
-      const elig = checkJobEligibility(u, job);
-
-      document.getElementById("detailJobTitle").textContent = `${job.title} — ${company.company_name || "Company"}`;
-      document.getElementById("detailCompanyMeta").textContent =
-        `${company.industry || "Campus Drive"} · ${company.location || "Campus"} · Deadline: ${job.deadline}`;
-
-      document.getElementById("detailJobBody").innerHTML = `
-        <p class="mb-3">${job.description || "Role details will be shared during the pre-placement talk."}</p>
-        <div class="row g-2 small mb-3">
-          <div class="col-sm-4"><div class="border rounded-3 p-2 bg-light"><strong>Package:</strong> ${Number(job.ctc_lpa).toFixed(2)} LPA</div></div>
-          <div class="col-sm-4"><div class="border rounded-3 p-2 bg-light"><strong>Min CGPA:</strong> ${Number(job.min_cgpa).toFixed(2)}</div></div>
-          <div class="col-sm-4"><div class="border rounded-3 p-2 bg-light"><strong>Branches:</strong> ${job.eligible_branches}</div></div>
-        </div>
-        <div class="small">
-          <strong>Your Eligibility (${u.full_name}, ${u.department}, CGPA ${Number(u.cgpa).toFixed(2)}):</strong>
-          <span class="pill-tag ms-1">${elig.eligible ? "ELIGIBLE" : "CHECK CRITERIA"}</span>
-          <div class="text-secondary mt-1">
-            CGPA check: ${elig.cgpaOk ? "Passed" : `Requires ${Number(job.min_cgpa).toFixed(2)}`} ·
-            Branch check: ${elig.branchOk ? "Passed" : `Requires ${job.eligible_branches}`}
-          </div>
-          ${company.website ? `<div class="mt-2"><a href="${company.website}" target="_blank" rel="noopener">Company Website</a></div>` : ""}
-        </div>
-      `;
-
-      const applyBtn = document.getElementById("detailApplyBtn");
-      applyBtn.onclick = () => {
-        applyToJob(job.job_id);
-        if (jobModalInstance) jobModalInstance.hide();
-      };
-
-      if (!jobModalInstance) {
-        jobModalInstance = new bootstrap.Modal(document.getElementById("jobDetailsModal"));
-      }
-      jobModalInstance.show();
-    }
-
-    function applyToJob(jobId) {
-      const user = currentUser();
-      if (!user || user.role !== "STUDENT") return showBanner("Sign in as a STUDENT to apply for drives.", "warning");
-      if (db.applications.some(a => a.job_id === jobId && a.student_id === user.user_id)) {
-        return showBanner("You have already applied for this job.", "warning");
-      }
-      const nextAppId = db.applications.reduce((max, a) => Math.max(max, a.app_id), 0) + 1;
-      db.applications.push({ app_id: nextAppId, job_id: jobId, student_id: user.user_id, status: "APPLIED" });
-      saveDb();
-      showBanner("Application submitted.", "success");
-      renderStudent();
-      renderFaculty();
-      renderAdmin();
-    }
-
-    function createJobDrive(e) {
-      e.preventDefault();
-      const company_name = document.getElementById("job_company_name").value.trim();
-      const title = document.getElementById("job_title").value.trim();
-      const ctc_lpa = parseFloat(document.getElementById("job_ctc_lpa").value);
-      const min_cgpa = parseFloat(document.getElementById("job_min_cgpa").value);
-      const eligible_branches = document.getElementById("job_branches").value.trim().toUpperCase();
-      const deadline = document.getElementById("job_deadline").value;
-      const location = document.getElementById("job_location").value.trim() || "Campus";
-      const description = document.getElementById("job_description").value.trim() || `${company_name} hiring for ${title}.`;
-
-      let company = db.companies.find(c => c.company_name.toLowerCase() === company_name.toLowerCase());
-      if (!company) {
-        const nextCompanyId = db.companies.reduce((max, c) => Math.max(max, c.company_id), 0) + 1;
-        company = { company_id: nextCompanyId, company_name, industry: "Technology", location, website: "" };
-        db.companies.push(company);
+      const badge = document.getElementById("sessionBadge");
+      const logoutBtn = document.getElementById("logoutBtn");
+      if (user) {
+        badge.textContent = `${user.full_name} (${user.role})`;
+        logoutBtn.classList.remove("hidden-view");
+      } else {
+        badge.textContent = "Guest";
+        logoutBtn.classList.add("hidden-view");
       }
 
-      const nextJobId = db.jobs.reduce((max, j) => Math.max(max, j.job_id), 0) + 1;
-      db.jobs.push({ job_id: nextJobId, company_id: company.company_id, title, description, ctc_lpa, min_cgpa, eligible_branches, deadline, status: "OPEN" });
-      saveDb();
-      e.target.reset();
-      showBanner(`Published ${title} at ${company_name}.`, "success");
-      renderStudent();
-    }
-
-    function submitStudentStory(e) {
-      e.preventDefault();
-      const u = currentUser();
-      if (!u || u.role !== "STUDENT") return showBanner("Please log in as a student first.", "warning");
-      const company_name = document.getElementById("stu_story_company").value.trim();
-      const role_offered = document.getElementById("stu_story_role").value.trim();
-      const package_lpa = parseFloat(document.getElementById("stu_story_package").value);
-      const experience_text = document.getElementById("stu_story_text").value.trim();
-
-      const nextStoryId = db.success_stories.reduce((max, s) => Math.max(max, s.story_id), 0) + 1;
-      db.success_stories.unshift({
-        story_id: nextStoryId,
-        student_id: u.user_id,
-        student_name_display: u.full_name,
-        company_name,
-        role_offered,
-        package_lpa,
-        experience_text,
-        approved: false
-      });
-      saveDb();
-      e.target.reset();
-      showBanner("Story submitted for Placement Admin approval.", "success");
-      renderAdmin();
-    }
-
-    function createSuccessStory(e) {
-      e.preventDefault();
-      const student_name_display = document.getElementById("story_student_name").value.trim();
-      const company_name = document.getElementById("story_company").value.trim();
-      const role_offered = document.getElementById("story_role").value.trim();
-      const package_lpa = parseFloat(document.getElementById("story_package").value);
-      const experience_text = document.getElementById("story_experience").value.trim();
-
-      const nextStoryId = db.success_stories.reduce((max, s) => Math.max(max, s.story_id), 0) + 1;
-      db.success_stories.unshift({ story_id: nextStoryId, student_id: 3, student_name_display, company_name, role_offered, package_lpa, experience_text, approved: true });
-      saveDb();
-      e.target.reset();
-      showBanner("Success story published.", "success");
+      renderNotifications(user);
       renderStories();
+
+      if (user && user.role === "STUDENT") renderStudentDashboard(user);
+      if (user && user.role === "FACULTY") renderFacultyDashboard();
+      if (user && user.role === "ADMIN") renderAdminDashboard();
     }
 
-    function approveStory(storyId) {
-      const story = db.success_stories.find(s => s.story_id === storyId);
-      if (!story) return;
-      story.approved = true;
-      saveDb();
-      showBanner("Success story approved and published.", "success");
-      renderAdmin();
-      renderStories();
+    function renderNotifications(user) {
+      const role = user ? user.role : "GUEST";
+      const list = db.notifications.filter(n => n.target_role === "ALL" || n.target_role === role || (user && n.user_id === user.user_id));
+      const el = document.getElementById("notificationsList");
+      el.innerHTML = list.length
+        ? list.map(n => `<div class="p-2 rounded bg-light border"><span class="pill-tag me-2">${n.target_role}</span>${n.message}</div>`).join("")
+        : `<div class="text-secondary">No notifications available.</div>`;
     }
 
-    function addNotification(e) {
-      e.preventDefault();
-      const target_role = document.getElementById("notif_role").value;
-      const message = document.getElementById("notif_message").value.trim();
-      const nextNotifId = db.notifications.reduce((max, n) => Math.max(max, n.notif_id), 0) + 1;
-      db.notifications.unshift({ notif_id: nextNotifId, target_role, user_id: null, message });
-      saveDb();
-      e.target.reset();
-      showBanner("Notification posted.", "success");
-      renderNotifications();
-    }
-
-    function updateApplicationStatus(appId, newStatus) {
-      const app = db.applications.find(a => a.app_id === appId);
-      if (!app) return;
-      app.status = newStatus;
-      if (newStatus === "SELECTED") {
-        const student = db.users.find(u => u.user_id === app.student_id);
-        if (student) student.is_placed = true;
-      }
-      saveDb();
-      showBanner(`Application #${appId} marked as ${newStatus}.`, "success");
-      renderAdmin();
-      renderFaculty();
-    }
-
-    function getCompanyName(companyId) {
-      const c = db.companies.find(item => item.company_id === companyId);
-      return c ? c.company_name : "Company";
-    }
-
-    function renderPlacementChart(students) {
-      const canvas = document.getElementById("placementChartCanvas");
-      if (!canvas || typeof Chart === "undefined") return;
-      const branches = ["CSE", "ECE", "EEE", "MECH", "CIVIL"];
-      const counts = branches.map(b => students.filter(s => (s.department || "").toUpperCase() === b).length);
-
-      if (placementChart) placementChart.destroy();
-      placementChart = new Chart(canvas, {
-        type: "bar",
-        data: {
-          labels: branches,
-          datasets: [{
-            label: "Registered Students",
-            data: counts,
-            backgroundColor: "#334155",
-            borderRadius: 6
-          }]
-        },
-        options: {
-          responsive: true,
-          plugins: { legend: { display: false } },
-          scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
-        }
-      });
-    }
-
-    function renderStudent() {
-      const u = currentUser() || db.users.find(item => item.role === "STUDENT");
-      document.getElementById("studentProfileLine").textContent =
-        `${u.full_name} · ${u.department || "CSE"} · CGPA ${Number(u.cgpa || 0).toFixed(2)} · Resume: ${u.resume_path || "Not uploaded"}`;
-
-      document.getElementById("studentJobsContainer").innerHTML = db.jobs.map(job => {
-        const elig = checkJobEligibility(u, job);
-        return `
-          <div class="border rounded-3 p-3 d-flex flex-wrap justify-content-between align-items-center gap-3">
-            <div>
-              <div class="fw-semibold">${getCompanyName(job.company_id)} — ${job.title}</div>
-              <div class="small text-secondary">${Number(job.ctc_lpa).toFixed(2)} LPA · Min CGPA ${Number(job.min_cgpa).toFixed(2)} · Branches: ${job.eligible_branches} · Deadline: ${job.deadline}</div>
+    function renderStories() {
+      const approved = db.success_stories.filter(s => s.approved);
+      const grid = document.getElementById("storiesGrid");
+      grid.innerHTML = approved.length
+        ? approved.map(s => `
+          <div class="col-md-6">
+            <div class="p-3 border rounded bg-light h-100">
+              <div class="d-flex justify-content-between align-items-start">
+                <div>
+                  <div class="fw-semibold">${s.student_name_display}</div>
+                  <div class="small text-secondary">${s.role_offered} · ${s.company_name}</div>
+                </div>
+                <span class="pill-tag">${Number(s.package_lpa).toFixed(2)} LPA</span>
+              </div>
+              <p class="small mt-2 mb-0 text-secondary">${s.experience_text}</p>
             </div>
-            <div class="d-flex gap-2">
-              <button class="btn btn-sm btn-outline-secondary" onclick="openJobDetails(${job.job_id})">Details</button>
-              <button class="btn btn-sm ${elig.eligible ? "btn-dark-slate" : "btn-outline-secondary"}" onclick="applyToJob(${job.job_id})">
-                ${elig.eligible ? "Apply" : "Apply"}
+          </div>
+        `).join("")
+        : `<div class="col-12 text-secondary small">No approved stories yet.</div>`;
+    }
+
+    function renderStudentDashboard(student) {
+      document.getElementById("studentProfileLine").textContent =
+        `${student.full_name} · ${student.department} · CGPA: ${Number(student.cgpa).toFixed(2)} · Resume: ${student.resume_path || "Not uploaded"}`;
+
+      const jobsEl = document.getElementById("studentJobsContainer");
+      jobsEl.innerHTML = db.jobs.filter(j => j.status === "OPEN").map(job => {
+        const comp = getCompany(job.company_id);
+        const elig = isEligible(student, job);
+        const already = db.applications.some(a => a.job_id === job.job_id && a.student_id === student.user_id);
+        return `
+          <div class="p-3 border rounded">
+            <div class="d-flex justify-content-between align-items-start gap-2">
+              <div>
+                <div class="fw-semibold">${job.title} <span class="text-secondary fw-normal">at ${comp.company_name}</span></div>
+                <div class="small text-secondary">${Number(job.ctc_lpa).toFixed(2)} LPA · Min CGPA ${Number(job.min_cgpa).toFixed(2)} · Branches: ${job.eligible_branches} · Deadline: ${job.deadline}</div>
+              </div>
+              <span class="pill-tag">${elig.eligible ? "Eligible" : "Ineligible"}</span>
+            </div>
+            <div class="d-flex gap-2 mt-3">
+              <button class="btn btn-sm btn-outline-secondary" onclick="openJobModal(${job.job_id})">View Details</button>
+              <button class="btn btn-sm btn-dark-slate" ${(!elig.eligible || already) ? "disabled" : ""} onclick="applyToJob(${job.job_id})">
+                ${already ? "Applied" : (elig.eligible ? "Apply" : "Not Eligible")}
               </button>
             </div>
           </div>
         `;
       }).join("");
 
-      const myApps = db.applications.filter(a => a.student_id === u.user_id);
-      document.getElementById("studentAppsContainer").innerHTML = myApps.length
+      const myApps = db.applications.filter(a => a.student_id === student.user_id);
+      const appsEl = document.getElementById("studentAppsContainer");
+      appsEl.innerHTML = myApps.length
         ? myApps.map(a => {
-            const job = db.jobs.find(j => j.job_id === a.job_id);
-            const label = job ? `${getCompanyName(job.company_id)} — ${job.title}` : `Job #${a.job_id}`;
-            return `<div class="border rounded-3 p-2 d-flex justify-content-between align-items-center"><span>${label}</span><span class="pill-tag">${a.status}</span></div>`;
+            const job = db.jobs.find(j => j.job_id === a.job_id) || {};
+            const comp = getCompany(job.company_id);
+            return `<div class="p-2 border rounded d-flex justify-content-between"><span><strong>${comp.company_name}</strong> — ${job.title || ""}</span><span class="pill-tag">${a.status}</span></div>`;
           }).join("")
-        : `<div class="text-secondary">No applications yet.</div>`;
+        : `<div class="text-secondary">You have not applied to any drives yet.</div>`;
     }
 
-    function renderFaculty() {
-      const students = db.users.filter(u => u.role === "STUDENT");
-      const placed = students.filter(s => s.is_placed).length;
+    function openJobModal(jobId) {
+      const job = db.jobs.find(j => j.job_id === jobId);
+      const user = currentUser();
+      if (!job) return;
+      const comp = getCompany(job.company_id);
+      document.getElementById("detailJobTitle").textContent = job.title;
+      document.getElementById("detailCompanyMeta").textContent = `${comp.company_name} · ${comp.location} · ${Number(job.ctc_lpa).toFixed(2)} LPA`;
+      document.getElementById("detailJobBody").innerHTML = `
+        <p class="mb-3">${job.description}</p>
+        <div class="small text-secondary">
+          <div><strong>Minimum CGPA:</strong> ${Number(job.min_cgpa).toFixed(2)}</div>
+          <div><strong>Eligible Branches:</strong> ${job.eligible_branches}</div>
+          <div><strong>Application Deadline:</strong> ${job.deadline}</div>
+          <div><strong>Website:</strong> <a href="${comp.website}" target="_blank" rel="noopener">${comp.website}</a></div>
+        </div>
+      `;
+      const btn = document.getElementById("detailApplyBtn");
+      if (user && user.role === "STUDENT") {
+        const elig = isEligible(user, job);
+        const already = db.applications.some(a => a.job_id === job.job_id && a.student_id === user.user_id);
+        btn.disabled = !elig.eligible || already;
+        btn.textContent = already ? "Already Applied" : (elig.eligible ? "Apply Now" : "Not Eligible");
+        btn.onclick = () => { applyToJob(job.job_id); jobModalInstance.hide(); };
+      } else {
+        btn.disabled = true;
+        btn.textContent = "Student Login Required";
+      }
+      jobModalInstance = bootstrap.Modal.getOrCreateInstance(document.getElementById("jobDetailsModal"));
+      jobModalInstance.show();
+    }
 
+    function applyToJob(jobId) {
+      const user = currentUser();
+      if (!user || user.role !== "STUDENT") return showBanner("Please sign in as a student first.", "warning");
+      const job = db.jobs.find(j => j.job_id === jobId);
+      if (!job || !isEligible(user, job).eligible) return showBanner("You do not meet eligibility criteria.", "danger");
+      if (db.applications.some(a => a.job_id === jobId && a.student_id === user.user_id)) return;
+      const nextId = db.applications.reduce((m, a) => Math.max(m, a.app_id), 0) + 1;
+      db.applications.push({ app_id: nextId, job_id: jobId, student_id: user.user_id, status: "APPLIED" });
+      saveDb();
+      showBanner(`Applied to ${job.title}.`, "success");
+      renderAll();
+    }
+
+    function uploadResume(e) {
+      const file = e.target.files[0];
+      const user = currentUser();
+      if (!file || !user) return;
+      if (!file.name.toLowerCase().endsWith(".pdf")) {
+        e.target.value = "";
+        return showBanner("Only PDF files are allowed for resume upload.", "danger");
+      }
+      user.resume_path = `uploads/resumes/${file.name}`;
+      saveDb();
+      showBanner(`Resume attached: ${user.resume_path}`, "success");
+      renderAll();
+    }
+
+    function submitStudentStory(e) {
+      e.preventDefault();
+      const user = currentUser();
+      if (!user) return;
+      const nextId = db.success_stories.reduce((m, s) => Math.max(m, s.story_id), 0) + 1;
+      db.success_stories.push({
+        story_id: nextId,
+        student_id: user.user_id,
+        student_name_display: user.full_name,
+        company_name: document.getElementById("stu_story_company").value.trim(),
+        role_offered: document.getElementById("stu_story_role").value.trim(),
+        package_lpa: parseFloat(document.getElementById("stu_story_package").value) || 0,
+        experience_text: document.getElementById("stu_story_text").value.trim(),
+        approved: false
+      });
+      saveDb();
+      e.target.reset();
+      showBanner("Success story submitted for admin approval.", "success");
+      renderAll();
+    }
+
+    function renderFacultyDashboard() {
+      const students = db.users.filter(u => u.role === "STUDENT");
+      const placedCount = students.filter(s => s.is_placed).length;
       document.getElementById("facultyMetrics").innerHTML = `
-        <div class="col-sm-4"><div class="portal-card p-3"><div class="small text-secondary">Students</div><div class="h4 fw-bold mb-0">${students.length}</div></div></div>
-        <div class="col-sm-4"><div class="portal-card p-3"><div class="small text-secondary">Applications</div><div class="h4 fw-bold mb-0">${db.applications.length}</div></div></div>
-        <div class="col-sm-4"><div class="portal-card p-3"><div class="small text-secondary">Placed Students</div><div class="h4 fw-bold mb-0">${placed}</div></div></div>
+        <div class="col-sm-4"><div class="portal-card p-3"><div class="small text-secondary">Total Students</div><div class="fs-4 fw-bold">${students.length}</div></div></div>
+        <div class="col-sm-4"><div class="portal-card p-3"><div class="small text-secondary">Applications</div><div class="fs-4 fw-bold">${db.applications.length}</div></div></div>
+        <div class="col-sm-4"><div class="portal-card p-3"><div class="small text-secondary">Placed Students</div><div class="fs-4 fw-bold">${placedCount}</div></div></div>
       `;
 
       document.getElementById("facultyStudentsTable").innerHTML = students.map(s => `
         <tr>
           <td>${s.full_name}</td>
-          <td>${s.department || "-"}</td>
-          <td>${Number(s.cgpa || 0).toFixed(2)}</td>
+          <td>${s.department}</td>
+          <td>${Number(s.cgpa).toFixed(2)}</td>
           <td><span class="pill-tag">${s.is_placed ? "PLACED" : "ELIGIBLE"}</span></td>
         </tr>
       `).join("");
 
-      renderPlacementChart(students);
+      const branches = ["CSE", "ECE", "EEE", "MECH", "CIVIL"];
+      const appCounts = branches.map(b => db.applications.filter(a => {
+        const st = db.users.find(u => u.user_id === a.student_id);
+        return st && st.department === b;
+      }).length);
+      const placedCounts = branches.map(b => students.filter(s => s.department === b && s.is_placed).length);
+
+      const ctx = document.getElementById("placementChartCanvas");
+      if (placementChart) placementChart.destroy();
+      placementChart = new Chart(ctx, {
+        type: "bar",
+        data: {
+          labels: branches,
+          datasets: [
+            { label: "Applications", data: appCounts, backgroundColor: "#64748b" },
+            { label: "Placed", data: placedCounts, backgroundColor: "#0f172a" }
+          ]
+        },
+        options: { responsive: true, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } }
+      });
     }
 
-    function renderAdmin() {
+    function renderAdminDashboard() {
       const pending = db.success_stories.filter(s => !s.approved);
       document.getElementById("pendingStoriesContainer").innerHTML = pending.length
-        ? pending.map(st => `
-            <div class="border rounded-3 p-2 d-flex justify-content-between align-items-center gap-2 bg-light">
-              <div>
-                <strong>${st.student_name_display}</strong> · ${st.company_name} (${st.role_offered}) — "${st.experience_text}"
-              </div>
-              <button class="btn btn-sm btn-dark-slate" onclick="approveStory(${st.story_id})">Approve</button>
-            </div>
-          `).join("")
+        ? pending.map(s => `
+          <div class="p-2 border rounded d-flex justify-content-between align-items-center gap-2">
+            <div><strong>${s.student_name_display}</strong> — ${s.role_offered} at ${s.company_name} (${Number(s.package_lpa).toFixed(2)} LPA): "${s.experience_text}"</div>
+            <button class="btn btn-sm btn-dark-slate" onclick="approveStory(${s.story_id})">Approve</button>
+          </div>
+        `).join("")
         : `<div class="text-secondary">No pending stories to review.</div>`;
 
-      const statuses = ["APPLIED", "SHORTLISTED", "INTERVIEW", "SELECTED", "REJECTED"];
       document.getElementById("adminAppsTable").innerHTML = db.applications.map(a => {
-        const student = db.users.find(u => u.user_id === a.student_id);
-        const job = db.jobs.find(j => j.job_id === a.job_id);
-        const jobLabel = job ? `${getCompanyName(job.company_id)} — ${job.title}` : `Job #${a.job_id}`;
+        const st = db.users.find(u => u.user_id === a.student_id) || { full_name: "Student" };
+        const job = db.jobs.find(j => j.job_id === a.job_id) || { title: "Job" };
         return `
           <tr>
             <td>#${a.app_id}</td>
-            <td>${student ? student.full_name : `Student #${a.student_id}`}</td>
-            <td>${jobLabel}</td>
+            <td>${st.full_name}</td>
+            <td>${job.title}</td>
             <td><span class="pill-tag">${a.status}</span></td>
             <td>
-              <select class="form-select form-select-sm" style="max-width: 155px;" onchange="updateApplicationStatus(${a.app_id}, this.value)">
-                ${statuses.map(st => `<option value="${st}" ${a.status === st ? "selected" : ""}>${st}</option>`).join("")}
+              <select class="form-select form-select-sm" style="max-width: 150px;" onchange="updateAppStatus(${a.app_id}, this.value)">
+                ${["APPLIED", "SHORTLISTED", "SELECTED", "REJECTED"].map(opt => `<option value="${opt}" ${a.status === opt ? "selected" : ""}>${opt}</option>`).join("")}
               </select>
             </td>
           </tr>
@@ -1001,50 +963,95 @@
       }).join("");
     }
 
-    function renderNotifications() {
-      const u = currentUser();
-      const visible = db.notifications.filter(n => n.target_role === "ALL" || !u || u.role === "ADMIN" || n.target_role === u.role);
-      document.getElementById("notificationsList").innerHTML = visible.map(n => `
-        <div class="border rounded-3 p-2 d-flex justify-content-between align-items-center bg-light">
-          <span>${n.message}</span>
-          <span class="pill-tag">${n.target_role}</span>
-        </div>
-      `).join("");
-    }
-
-    function renderStories() {
-      const approved = db.success_stories.filter(s => s.approved);
-      document.getElementById("storiesGrid").innerHTML = approved.map(st => `
-        <div class="col-md-6">
-          <div class="border rounded-3 p-3 bg-light h-100">
-            <div class="fw-semibold small">${st.student_name_display} · ${st.company_name} (${st.role_offered})</div>
-            <div class="small text-secondary">${Number(st.package_lpa || 0).toFixed(2)} LPA</div>
-            <p class="small text-secondary mt-2 mb-0">"${st.experience_text}"</p>
-          </div>
-        </div>
-      `).join("");
-    }
-
-    function renderAll() {
-      const u = currentUser();
-      const badge = document.getElementById("sessionBadge");
-      const logoutBtn = document.getElementById("logoutBtn");
-      if (u) {
-        badge.textContent = `${u.full_name} (${u.role})`;
-        logoutBtn.classList.remove("hidden-view");
-      } else {
-        badge.textContent = "";
-        logoutBtn.classList.add("hidden-view");
+    function createJobDrive(e) {
+      e.preventDefault();
+      const compName = document.getElementById("job_company_name").value.trim();
+      let comp = db.companies.find(c => c.company_name.toLowerCase() === compName.toLowerCase());
+      if (!comp) {
+        const nextCompId = db.companies.reduce((m, c) => Math.max(m, c.company_id), 0) + 1;
+        comp = {
+          company_id: nextCompId,
+          company_name: compName,
+          industry: "IT / Engineering",
+          location: document.getElementById("job_location").value.trim() || "India",
+          website: "#"
+        };
+        db.companies.push(comp);
       }
-      renderStudent();
-      renderFaculty();
-      renderAdmin();
-      renderNotifications();
-      renderStories();
+      const nextJobId = db.jobs.reduce((m, j) => Math.max(m, j.job_id), 0) + 1;
+      db.jobs.push({
+        job_id: nextJobId,
+        company_id: comp.company_id,
+        title: document.getElementById("job_title").value.trim(),
+        description: document.getElementById("job_description").value.trim() || "Campus placement drive.",
+        ctc_lpa: parseFloat(document.getElementById("job_ctc_lpa").value) || 0,
+        min_cgpa: parseFloat(document.getElementById("job_min_cgpa").value) || 0,
+        eligible_branches: document.getElementById("job_branches").value.trim().toUpperCase(),
+        deadline: document.getElementById("job_deadline").value,
+        status: "OPEN"
+      });
+      saveDb();
+      e.target.reset();
+      showBanner("Job drive published.", "success");
+      renderAll();
     }
 
-    applyBackendUrl(localStorage.getItem(BACKEND_URL_KEY));
-    renderAll();
+    function createSuccessStory(e) {
+      e.preventDefault();
+      const nextId = db.success_stories.reduce((m, s) => Math.max(m, s.story_id), 0) + 1;
+      db.success_stories.push({
+        story_id: nextId,
+        student_id: null,
+        student_name_display: document.getElementById("story_student_name").value.trim(),
+        company_name: document.getElementById("story_company").value.trim(),
+        role_offered: document.getElementById("story_role").value.trim(),
+        package_lpa: parseFloat(document.getElementById("story_package").value) || 0,
+        experience_text: document.getElementById("story_experience").value.trim(),
+        approved: true
+      });
+      saveDb();
+      e.target.reset();
+      showBanner("Success story published.", "success");
+      renderAll();
+    }
+
+    function approveStory(storyId) {
+      const st = db.success_stories.find(s => s.story_id === storyId);
+      if (st) { st.approved = true; saveDb(); renderAll(); }
+    }
+
+    function addNotification(e) {
+      e.preventDefault();
+      const nextId = db.notifications.reduce((m, n) => Math.max(m, n.notif_id), 0) + 1;
+      db.notifications.push({
+        notif_id: nextId,
+        target_role: document.getElementById("notif_role").value,
+        user_id: null,
+        message: document.getElementById("notif_message").value.trim()
+      });
+      saveDb();
+      e.target.reset();
+      showBanner("Notification posted.", "success");
+      renderAll();
+    }
+
+    function updateAppStatus(appId, status) {
+      const app = db.applications.find(a => a.app_id === appId);
+      if (!app) return;
+      app.status = status;
+      if (status === "SELECTED") {
+        const st = db.users.find(u => u.user_id === app.student_id);
+        if (st) st.is_placed = true;
+      }
+      saveDb();
+      showBanner(`Application #${appId} updated to ${status}.`, "success");
+      renderAll();
+    }
+
+    applyBackendUrl(getBackendBase());
+    const active = currentUser();
+    if (active) routeByRole(active.role);
+    else renderAll();
   </script>
 </body>
 </html>
