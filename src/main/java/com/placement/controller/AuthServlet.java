@@ -4,6 +4,7 @@ import com.placement.dao.UserDAO;
 import com.placement.model.User;
 import java.io.IOException;
 import java.io.PrintWriter;
+import java.util.regex.Pattern;
 import javax.servlet.ServletException;
 import javax.servlet.annotation.WebServlet;
 import javax.servlet.http.HttpServlet;
@@ -15,6 +16,8 @@ import javax.servlet.http.HttpSession;
 public class AuthServlet extends HttpServlet {
 
     private final UserDAO userDAO = new UserDAO();
+    private static final Pattern EMAIL_PATTERN =
+            Pattern.compile("^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$");
 
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp)
@@ -45,12 +48,19 @@ public class AuthServlet extends HttpServlet {
             return;
         }
 
+        String cleanEmail = email.trim().toLowerCase();
+        if (!EMAIL_PATTERN.matcher(cleanEmail).matches()) {
+            resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+            writeJson(resp, "{\"ok\":false,\"error\":\"Please enter a valid email address.\"}");
+            return;
+        }
+
         try {
-            User user = userDAO.authenticate(email.trim(), password);
+            User user = userDAO.authenticate(cleanEmail, password);
 
             if (user == null) {
                 resp.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-                writeJson(resp, "{\"ok\":false,\"error\":\"Invalid email or password.\"}");
+                writeJson(resp, "{\"ok\":false,\"error\":\"Account not found or wrong password. Only registered users can log in.\"}");
                 return;
             }
 
@@ -72,7 +82,7 @@ public class AuthServlet extends HttpServlet {
             writeJson(resp, json);
         } catch (Exception e) {
             resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
-            writeJson(resp, "{\"ok\":false,\"error\":\"" + escapeJson(e.getMessage()) + "\"}");
+            writeJson(resp, "{\"ok\":false,\"error\":\"Database error: " + escapeJson(e.getMessage()) + "\"}");
         }
     }
 
@@ -91,6 +101,19 @@ public class AuthServlet extends HttpServlet {
             return;
         }
 
+        String cleanEmail = email.trim().toLowerCase();
+        if (!EMAIL_PATTERN.matcher(cleanEmail).matches()) {
+            resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+            writeJson(resp, "{\"ok\":false,\"error\":\"Please enter a valid email address.\"}");
+            return;
+        }
+
+        if (password.length() < 6) {
+            resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+            writeJson(resp, "{\"ok\":false,\"error\":\"Password must be at least 6 characters long.\"}");
+            return;
+        }
+
         double cgpa = 0.0;
         try {
             if (cgpaStr != null && !cgpaStr.trim().isEmpty()) {
@@ -103,7 +126,7 @@ public class AuthServlet extends HttpServlet {
         try {
             User newUser = new User();
             newUser.setFullName(fullName.trim());
-            newUser.setEmail(email.trim());
+            newUser.setEmail(cleanEmail);
             newUser.setPassword(password);
             newUser.setRole("STUDENT");
             newUser.setDepartment(department != null && !department.trim().isEmpty() ? department.trim() : "CSE");
@@ -118,7 +141,7 @@ public class AuthServlet extends HttpServlet {
                 return;
             }
 
-            User createdUser = userDAO.authenticate(email.trim(), password);
+            User createdUser = userDAO.authenticate(cleanEmail, password);
             if (createdUser != null) {
                 HttpSession session = req.getSession(true);
                 session.setAttribute("loggedUser", createdUser);
@@ -128,7 +151,7 @@ public class AuthServlet extends HttpServlet {
                 "{\"ok\":true,\"userId\":%d,\"fullName\":\"%s\",\"email\":\"%s\",\"role\":\"STUDENT\",\"department\":\"%s\",\"cgpa\":%.2f,\"placed\":false}",
                 createdUser != null ? createdUser.getUserId() : 0,
                 escapeJson(fullName.trim()),
-                escapeJson(email.trim()),
+                escapeJson(cleanEmail),
                 escapeJson(newUser.getDepartment()),
                 cgpa
             );
