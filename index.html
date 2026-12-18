@@ -1132,5 +1132,26 @@
     loadStoriesFromDB();
     restoreSessionOnLoad();
   </script>
+
+  <script>
+  const API_BASE_URL = window.location.hostname.endsWith("github.io")
+    ? "https://studentplacementportal-g5um.onrender.com"
+    : "";
+
+  async function submitSuccessStory(payload) {
+    const res = await fetch(`${API_BASE_URL}/api/stories`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "include",
+      body: JSON.stringify(payload)
+    });
+
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(data.message || "Failed to save story in database.");
+    }
+    return data;
+  }
+</script>
 </body>
 </html>
