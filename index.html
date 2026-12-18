@@ -160,6 +160,16 @@
       margin: 0 auto 12px;
       border: 2px solid #bae6fd;
     }
+    .avatar-admin {
+      background: #fef3c7;
+      color: #92400e;
+      border-color: #fde68a;
+    }
+    .avatar-faculty {
+      background: #dcfce7;
+      color: #166534;
+      border-color: #bbf7d0;
+    }
 
     /* KPI Cards */
     .kpi-card {
@@ -226,19 +236,18 @@
 
     <!-- ==================== HOME VIEW ==================== -->
     <section id="view-home">
-      <!-- Hero Banner -->
       <div class="hero-banner text-center">
         <div class="container">
           <span class="pill-tag mb-3">Campus Recruitment &amp; Placement Tracking</span>
           <h1 class="display-5 fw-bold mb-3">Your Gateway to Career Success</h1>
           <p class="lead text-light opacity-75 mx-auto mb-4" style="max-width: 680px;">
-            Connecting talented students with top companies for internships and placements through a unified Student, Faculty, and Admin portal.
+            Connecting talented students with top companies for internships and placements through dedicated Student, Faculty, and Admin portals.
           </p>
           <div class="d-flex flex-wrap justify-content-center gap-3">
             <button class="btn btn-info text-white fw-semibold px-4 py-2" onclick="switchView('login')">Student Login</button>
-            <button class="btn btn-primary fw-semibold px-4 py-2" onclick="switchView('login')">Admin Login</button>
-            <button class="btn btn-outline-light fw-semibold px-4 py-2" onclick="switchView('login')">Faculty Login</button>
-            <button class="btn btn-light text-dark fw-semibold px-4 py-2" onclick="switchView('register')">Register as Student</button>
+            <button class="btn btn-warning text-dark fw-semibold px-4 py-2" onclick="switchView('login')">Admin Login</button>
+            <button class="btn btn-success fw-semibold px-4 py-2" onclick="switchView('login')">Faculty Login</button>
+            <button class="btn btn-outline-light fw-semibold px-4 py-2" onclick="switchView('register')">Register as Student</button>
           </div>
         </div>
       </div>
@@ -250,41 +259,11 @@
           <p class="text-secondary small mb-0">Simple, transparent steps to connect students with campus recruiters</p>
         </div>
         <div class="row g-3">
-          <div class="col-6 col-md">
-            <div class="step-card">
-              <div class="step-badge">1</div>
-              <div class="fw-semibold small mb-1">Registration</div>
-              <div class="text-secondary small">Create your student profile with CGPA, branch, and skills.</div>
-            </div>
-          </div>
-          <div class="col-6 col-md">
-            <div class="step-card">
-              <div class="step-badge">2</div>
-              <div class="fw-semibold small mb-1">Profile Screening</div>
-              <div class="text-secondary small">Automatic eligibility check against each drive's criteria.</div>
-            </div>
-          </div>
-          <div class="col-6 col-md">
-            <div class="step-card">
-              <div class="step-badge">3</div>
-              <div class="fw-semibold small mb-1">Shortlisting</div>
-              <div class="text-secondary small">T&amp;P Cell and recruiters review and shortlist candidates.</div>
-            </div>
-          </div>
-          <div class="col-6 col-md">
-            <div class="step-card">
-              <div class="step-badge">4</div>
-              <div class="fw-semibold small mb-1">Interviews</div>
-              <div class="text-secondary small">Technical, coding, and HR rounds on campus or online.</div>
-            </div>
-          </div>
-          <div class="col-12 col-md">
-            <div class="step-card">
-              <div class="step-badge">5</div>
-              <div class="fw-semibold small mb-1">Offer &amp; Onboarding</div>
-              <div class="text-secondary small">Receive final offers and track placement status live.</div>
-            </div>
-          </div>
+          <div class="col-6 col-md"><div class="step-card"><div class="step-badge">1</div><div class="fw-semibold small mb-1">Registration</div><div class="text-secondary small">Create your student profile with CGPA, branch, and skills.</div></div></div>
+          <div class="col-6 col-md"><div class="step-card"><div class="step-badge">2</div><div class="fw-semibold small mb-1">Profile Screening</div><div class="text-secondary small">Automatic eligibility check against each drive's criteria.</div></div></div>
+          <div class="col-6 col-md"><div class="step-card"><div class="step-badge">3</div><div class="fw-semibold small mb-1">Shortlisting</div><div class="text-secondary small">T&amp;P Cell and recruiters review and shortlist candidates.</div></div></div>
+          <div class="col-6 col-md"><div class="step-card"><div class="step-badge">4</div><div class="fw-semibold small mb-1">Interviews</div><div class="text-secondary small">Technical, coding, and HR rounds on campus or online.</div></div></div>
+          <div class="col-12 col-md"><div class="step-card"><div class="step-badge">5</div><div class="fw-semibold small mb-1">Offer &amp; Onboarding</div><div class="text-secondary small">Receive final offers and track placement status live.</div></div></div>
         </div>
       </div>
 
@@ -362,6 +341,60 @@
         </div>
       </div>
 
+      <!-- Success Stories -->
+      <div class="container py-5">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+          <div>
+            <h3 class="fw-bold mb-1" style="color: var(--navy);">Success Stories</h3>
+            <p class="text-secondary small mb-0">Approved experiences and preparation tips from placed students</p>
+          </div>
+          <span class="pill-tag-dark">Alumni &amp; Seniors</span>
+        </div>
+        <div class="row g-3" id="publicStoriesGrid"></div>
+      </div>
+
+      <!-- References & Preparation Resources -->
+      <div class="bg-white py-5 border-top border-bottom">
+        <div class="container">
+          <div class="text-center mb-4">
+            <h4 class="fw-bold mb-1" style="color: var(--navy);">References &amp; Preparation Resources</h4>
+            <p class="text-secondary small mb-0">Quick links recommended by the Training &amp; Placement Cell</p>
+          </div>
+          <div class="row g-3">
+            <div class="col-md-4">
+              <div class="portal-card p-3 h-100">
+                <div class="fw-semibold mb-1" style="color: var(--navy);">Coding &amp; DSA Practice</div>
+                <p class="text-secondary small mb-2">Daily problem solving, core algorithms, and interview patterns.</p>
+                <div class="d-flex flex-wrap gap-2 small">
+                  <a href="https://leetcode.com/" target="_blank" rel="noopener" class="text-decoration-none">LeetCode</a> &middot;
+                  <a href="https://www.geeksforgeeks.org/" target="_blank" rel="noopener" class="text-decoration-none">GeeksforGeeks</a>
+                </div>
+              </div>
+            </div>
+            <div class="col-md-4">
+              <div class="portal-card p-3 h-100">
+                <div class="fw-semibold mb-1" style="color: var(--navy);">Java, SQL &amp; CS Fundamentals</div>
+                <p class="text-secondary small mb-2">DBMS, OS, Computer Networks, OOP, and Servlets/JDBC guides.</p>
+                <div class="d-flex flex-wrap gap-2 small">
+                  <a href="https://www.javatpoint.com/" target="_blank" rel="noopener" class="text-decoration-none">JavaTpoint</a> &middot;
+                  <a href="https://www.w3schools.com/sql/" target="_blank" rel="noopener" class="text-decoration-none">W3Schools SQL</a>
+                </div>
+              </div>
+            </div>
+            <div class="col-md-4">
+              <div class="portal-card p-3 h-100">
+                <div class="fw-semibold mb-1" style="color: var(--navy);">Aptitude &amp; Resume Prep</div>
+                <p class="text-secondary small mb-2">Quantitative aptitude, verbal reasoning, and ATS-friendly resume templates.</p>
+                <div class="d-flex flex-wrap gap-2 small">
+                  <a href="https://www.indiabix.com/" target="_blank" rel="noopener" class="text-decoration-none">IndiaBIX</a> &middot;
+                  <a href="https://www.overleaf.com/gallery/tagged/cv" target="_blank" rel="noopener" class="text-decoration-none">Overleaf CV</a>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <!-- Contact Us Footer -->
       <div class="contact-footer">
         <div class="container">
@@ -374,18 +407,10 @@
             </div>
             <div class="col-md-7">
               <form id="contactForm" onsubmit="handleContactSubmit(event)" class="row g-2">
-                <div class="col-sm-6">
-                  <input type="text" class="form-control form-control-sm bg-dark text-white border-secondary" placeholder="Your Name" required />
-                </div>
-                <div class="col-sm-6">
-                  <input type="email" class="form-control form-control-sm bg-dark text-white border-secondary" placeholder="Your Email" required />
-                </div>
-                <div class="col-12">
-                  <textarea class="form-control form-control-sm bg-dark text-white border-secondary" rows="2" placeholder="Your Message" required></textarea>
-                </div>
-                <div class="col-12">
-                  <button type="submit" class="btn btn-info btn-sm text-white fw-semibold px-4">Send Message</button>
-                </div>
+                <div class="col-sm-6"><input type="text" class="form-control form-control-sm bg-dark text-white border-secondary" placeholder="Your Name" required /></div>
+                <div class="col-sm-6"><input type="email" class="form-control form-control-sm bg-dark text-white border-secondary" placeholder="Your Email" required /></div>
+                <div class="col-12"><textarea class="form-control form-control-sm bg-dark text-white border-secondary" rows="2" placeholder="Your Message" required></textarea></div>
+                <div class="col-12"><button type="submit" class="btn btn-info btn-sm text-white fw-semibold px-4">Send Message</button></div>
               </form>
             </div>
           </div>
@@ -401,12 +426,12 @@
             <span class="pill-tag mb-3 align-self-start">Database Auth</span>
             <h3 class="fw-bold mb-2">Welcome Back!</h3>
             <p class="small text-light opacity-75 mb-4">
-              Sign in with your registered MySQL account to check drive eligibility, upload your resume, and track applications.
+              Your role is loaded automatically from MySQL (<code>STUDENT</code>, <code>FACULTY</code>, or <code>ADMIN</code>) and opens your dedicated dashboard.
             </p>
             <ul class="small list-unstyled opacity-75 mb-0">
-              <li class="mb-2">&#10003; Real-time eligibility check</li>
-              <li class="mb-2">&#10003; Student, Faculty &amp; Admin portals</li>
-              <li>&#10003; Live application status tracking</li>
+              <li class="mb-2">&#10003; Student: Drives, Resume &amp; Applications</li>
+              <li class="mb-2">&#10003; Admin: Post Drives, Shortlist &amp; Approve Stories</li>
+              <li>&#10003; Faculty: Dept CGPA, Eligibility &amp; Prep Labs</li>
             </ul>
           </div>
           <div class="col-md-7 login-right">
@@ -442,45 +467,20 @@
             <p class="text-secondary small mb-0">Register directly into the Training &amp; Placement Cell database.</p>
           </div>
           <form id="registerForm" onsubmit="handleRegister(event)" class="row g-3">
-            <div class="col-md-6">
-              <label class="form-label small fw-semibold">Full Name</label>
-              <input type="text" id="regFullName" class="form-control" placeholder="Your full name" required />
-            </div>
-            <div class="col-md-6">
-              <label class="form-label small fw-semibold">Email Address</label>
-              <input type="email" id="regEmail" class="form-control" placeholder="name@rgukt.com" required />
-            </div>
-            <div class="col-md-6">
-              <label class="form-label small fw-semibold">Password</label>
-              <input type="password" id="regPassword" class="form-control" minlength="6" placeholder="Min 6 characters" required />
-            </div>
+            <div class="col-md-6"><label class="form-label small fw-semibold">Full Name</label><input type="text" id="regFullName" class="form-control" required /></div>
+            <div class="col-md-6"><label class="form-label small fw-semibold">Email Address</label><input type="email" id="regEmail" class="form-control" required /></div>
+            <div class="col-md-6"><label class="form-label small fw-semibold">Password</label><input type="password" id="regPassword" class="form-control" minlength="6" required /></div>
             <div class="col-md-6">
               <label class="form-label small fw-semibold">Department</label>
               <select id="regDept" class="form-select" required>
-                <option value="CSE">CSE</option>
-                <option value="ECE">ECE</option>
-                <option value="EEE">EEE</option>
-                <option value="MECH">MECH</option>
-                <option value="CIVIL">CIVIL</option>
-                <option value="CHEM">CHEM</option>
-                <option value="MME">MME</option>
+                <option value="CSE">CSE</option><option value="ECE">ECE</option><option value="EEE">EEE</option>
+                <option value="MECH">MECH</option><option value="CIVIL">CIVIL</option><option value="CHEM">CHEM</option><option value="MME">MME</option>
               </select>
             </div>
-            <div class="col-md-4">
-              <label class="form-label small fw-semibold">CGPA</label>
-              <input type="number" step="0.01" min="0" max="10" id="regCgpa" class="form-control" placeholder="e.g. 8.50" required />
-            </div>
-            <div class="col-md-8">
-              <label class="form-label small fw-semibold">Skills</label>
-              <input type="text" id="regSkills" class="form-control" placeholder="Java, SQL, HTML, CSS, DSA" />
-            </div>
-            <div class="col-12">
-              <button type="submit" id="regSubmitBtn" class="btn btn-dark-slate w-100 fw-semibold py-2">Register Student Account</button>
-            </div>
-            <div class="col-12 text-center small">
-              Already registered?
-              <a href="#" class="fw-semibold text-decoration-none" onclick="switchView('login'); return false;">Login here</a>
-            </div>
+            <div class="col-md-4"><label class="form-label small fw-semibold">CGPA</label><input type="number" step="0.01" min="0" max="10" id="regCgpa" class="form-control" required /></div>
+            <div class="col-md-8"><label class="form-label small fw-semibold">Skills</label><input type="text" id="regSkills" class="form-control" placeholder="Java, SQL, HTML, CSS, DSA" /></div>
+            <div class="col-12"><button type="submit" id="regSubmitBtn" class="btn btn-dark-slate w-100 fw-semibold py-2">Register Student Account</button></div>
+            <div class="col-12 text-center small">Already registered? <a href="#" class="fw-semibold text-decoration-none" onclick="switchView('login'); return false;">Login here</a></div>
           </form>
         </div>
       </div>
@@ -490,95 +490,52 @@
     <section id="view-student" class="d-none py-4">
       <div class="container">
         <div class="dash-shell">
-          <!-- Sidebar -->
           <aside class="dash-sidebar text-center">
-            <div class="avatar-circle" id="dashAvatar">S</div>
-            <h6 class="fw-bold mb-0" id="dashName">Student Name</h6>
-            <div class="text-secondary small mb-3" id="dashRoleDept">CSE &middot; STUDENT</div>
-            <span class="pill-tag-dark mb-3" id="dashPlacementBadge">Active Candidate</span>
+            <div class="avatar-circle" id="studentAvatar">S</div>
+            <h6 class="fw-bold mb-0" id="studentName">Student Name</h6>
+            <div class="text-secondary small mb-3" id="studentRoleDept">CSE &middot; STUDENT</div>
+            <span class="pill-tag-dark mb-3" id="studentPlacementBadge">Active Candidate</span>
             <hr />
             <div class="text-start small">
               <div class="text-secondary fw-semibold mb-1">Academic Info</div>
-              <div class="mb-2">CGPA: <strong id="dashCgpa">0.00</strong></div>
+              <div class="mb-2">CGPA: <strong id="studentCgpa">0.00</strong></div>
               <div class="text-secondary fw-semibold mb-1">Contact</div>
-              <div class="text-truncate mb-3" id="dashEmail">email@example.com</div>
+              <div class="text-truncate mb-3" id="studentEmail">email@example.com</div>
               <label class="form-label text-secondary fw-semibold mb-1">Resume PDF</label>
               <input type="file" id="resumeInput" accept="application/pdf" class="form-control form-control-sm" onchange="handleResumeSelect(event)" />
               <div class="text-muted mt-1" id="resumeStatusText" style="font-size: 0.78rem;">Not uploaded</div>
             </div>
           </aside>
 
-          <!-- Main Content -->
           <div>
-            <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
-              <div>
-                <h4 class="fw-bold mb-0" style="color: var(--navy);">Student Dashboard</h4>
-                <div class="text-secondary small" id="studentSubtitle">View eligible drives and track your applications</div>
-              </div>
-            </div>
-
-            <!-- KPI Row -->
+            <h4 class="fw-bold mb-3" style="color: var(--navy);">Student Dashboard</h4>
             <div class="row g-3 mb-4">
-              <div class="col-sm-6 col-xl-3">
-                <div class="kpi-card">
-                  <div class="text-secondary small">Profile Status</div>
-                  <div class="fs-4 fw-bold" id="kpiProfile">100%</div>
-                </div>
-              </div>
-              <div class="col-sm-6 col-xl-3">
-                <div class="kpi-card kpi-green">
-                  <div class="text-secondary small">Open Drives</div>
-                  <div class="fs-4 fw-bold" id="kpiDrives">2</div>
-                </div>
-              </div>
-              <div class="col-sm-6 col-xl-3">
-                <div class="kpi-card kpi-amber">
-                  <div class="text-secondary small">Applications</div>
-                  <div class="fs-4 fw-bold" id="kpiApps">0</div>
-                </div>
-              </div>
-              <div class="col-sm-6 col-xl-3">
-                <div class="kpi-card kpi-purple">
-                  <div class="text-secondary small">Current CGPA</div>
-                  <div class="fs-4 fw-bold" id="kpiCgpa">0.00</div>
-                </div>
-              </div>
+              <div class="col-sm-6 col-xl-3"><div class="kpi-card"><div class="text-secondary small">Profile Status</div><div class="fs-4 fw-bold">100%</div></div></div>
+              <div class="col-sm-6 col-xl-3"><div class="kpi-card kpi-green"><div class="text-secondary small">Open Drives</div><div class="fs-4 fw-bold" id="studentKpiDrives">0</div></div></div>
+              <div class="col-sm-6 col-xl-3"><div class="kpi-card kpi-amber"><div class="text-secondary small">Applications</div><div class="fs-4 fw-bold" id="studentKpiApps">0</div></div></div>
+              <div class="col-sm-6 col-xl-3"><div class="kpi-card kpi-purple"><div class="text-secondary small">Current CGPA</div><div class="fs-4 fw-bold" id="studentKpiCgpa">0.00</div></div></div>
             </div>
 
             <div class="row g-3">
-              <!-- Open Job Drives -->
               <div class="col-lg-7">
                 <div class="portal-card p-4 h-100">
                   <h6 class="fw-bold mb-3" style="color: var(--navy);">Open Job Drives</h6>
                   <div id="drivesList" class="d-flex flex-column gap-3"></div>
                 </div>
               </div>
-
-              <!-- Right Column -->
               <div class="col-lg-5 d-flex flex-column gap-3">
                 <div class="portal-card p-4">
                   <h6 class="fw-bold mb-2" style="color: var(--navy);">My Applications</h6>
                   <div id="applicationsList" class="small text-secondary">You have not applied to any drives yet.</div>
                 </div>
-
                 <div class="portal-card p-4">
                   <h6 class="fw-bold mb-2" style="color: var(--navy);">Submit Success Story</h6>
                   <form onsubmit="handleStorySubmit(event)" class="row g-2">
-                    <div class="col-6">
-                      <input type="text" id="storyCompany" class="form-control form-control-sm" placeholder="Company Name" required />
-                    </div>
-                    <div class="col-6">
-                      <input type="text" id="storyRole" class="form-control form-control-sm" placeholder="Role Offered" required />
-                    </div>
-                    <div class="col-12">
-                      <input type="number" step="0.1" id="storyPkg" class="form-control form-control-sm" placeholder="Package (LPA)" required />
-                    </div>
-                    <div class="col-12">
-                      <textarea id="storyText" class="form-control form-control-sm" rows="2" placeholder="Your interview &amp; preparation experience..." required></textarea>
-                    </div>
-                    <div class="col-12">
-                      <button type="submit" class="btn btn-dark-slate btn-sm px-3">Send for Approval</button>
-                    </div>
+                    <div class="col-6"><input type="text" id="storyCompany" class="form-control form-control-sm" placeholder="Company Name" required /></div>
+                    <div class="col-6"><input type="text" id="storyRole" class="form-control form-control-sm" placeholder="Role Offered" required /></div>
+                    <div class="col-12"><input type="number" step="0.1" id="storyPkg" class="form-control form-control-sm" placeholder="Package (LPA)" required /></div>
+                    <div class="col-12"><textarea id="storyText" class="form-control form-control-sm" rows="2" placeholder="Your interview &amp; preparation experience..." required></textarea></div>
+                    <div class="col-12"><button type="submit" class="btn btn-dark-slate btn-sm px-3">Send for Approval</button></div>
                   </form>
                 </div>
               </div>
@@ -588,65 +545,113 @@
       </div>
     </section>
 
-    <!-- ==================== FACULTY / ADMIN DASHBOARD ==================== -->
-    <section id="view-staff" class="d-none py-4">
+    <!-- ==================== ADMIN DASHBOARD ==================== -->
+    <section id="view-admin" class="d-none py-4">
       <div class="container">
         <div class="dash-shell">
           <aside class="dash-sidebar text-center">
-            <div class="avatar-circle" id="staffAvatar">A</div>
-            <h6 class="fw-bold mb-0" id="staffName">Placement Officer</h6>
-            <div class="text-secondary small mb-3" id="staffRoleDept">T&amp;P Cell &middot; ADMIN</div>
+            <div class="avatar-circle avatar-admin" id="adminAvatar">A</div>
+            <h6 class="fw-bold mb-0" id="adminName">Placement Admin</h6>
+            <div class="text-secondary small mb-3" id="adminRoleDept">T&amp;P Cell &middot; ADMIN</div>
+            <span class="badge bg-warning-subtle text-dark border border-warning-subtle mb-3">Placement Control</span>
             <hr />
             <div class="text-start small">
               <div class="text-secondary fw-semibold mb-1">Contact</div>
-              <div class="text-truncate" id="staffEmail">admin@college.edu</div>
+              <div class="text-truncate" id="adminEmail">admin@rgukt.ac.in</div>
             </div>
           </aside>
 
           <div>
-            <h4 class="fw-bold mb-3" id="staffHeading" style="color: var(--navy);">Placement Cell Dashboard</h4>
+            <h4 class="fw-bold mb-3" style="color: var(--navy);">Placement Admin Dashboard</h4>
             <div class="row g-3 mb-4">
-              <div class="col-sm-6 col-xl-3">
-                <div class="kpi-card">
-                  <div class="text-secondary small">Registered Students</div>
-                  <div class="fs-4 fw-bold">5</div>
-                </div>
-              </div>
-              <div class="col-sm-6 col-xl-3">
-                <div class="kpi-card kpi-green">
-                  <div class="text-secondary small">Active Drives</div>
-                  <div class="fs-4 fw-bold" id="staffDriveCount">2</div>
-                </div>
-              </div>
-              <div class="col-sm-6 col-xl-3">
-                <div class="kpi-card kpi-amber">
-                  <div class="text-secondary small">Pending Reviews</div>
-                  <div class="fs-4 fw-bold">2</div>
-                </div>
-              </div>
-              <div class="col-sm-6 col-xl-3">
-                <div class="kpi-card kpi-rose">
-                  <div class="text-secondary small">Highest Package</div>
-                  <div class="fs-4 fw-bold">14.0 LPA</div>
-                </div>
-              </div>
+              <div class="col-sm-6 col-xl-3"><div class="kpi-card"><div class="text-secondary small">Active Drives</div><div class="fs-4 fw-bold" id="adminKpiDrives">0</div></div></div>
+              <div class="col-sm-6 col-xl-3"><div class="kpi-card kpi-green"><div class="text-secondary small">Selected Candidates</div><div class="fs-4 fw-bold" id="adminKpiSelected">0</div></div></div>
+              <div class="col-sm-6 col-xl-3"><div class="kpi-card kpi-amber"><div class="text-secondary small">Pending Stories</div><div class="fs-4 fw-bold" id="adminKpiStories">0</div></div></div>
+              <div class="col-sm-6 col-xl-3"><div class="kpi-card kpi-rose"><div class="text-secondary small">Highest CTC</div><div class="fs-4 fw-bold">14.0 LPA</div></div></div>
             </div>
 
-            <div class="portal-card p-4">
-              <h6 class="fw-bold mb-3" style="color: var(--navy);">Active Campus Drives</h6>
+            <!-- Post New Company Drive -->
+            <div class="portal-card p-4 mb-4">
+              <h6 class="fw-bold mb-3" style="color: var(--navy);">Post New Company Drive</h6>
+              <form onsubmit="handleCreateDrive(event)" class="row g-2">
+                <div class="col-md-3"><input type="text" id="newCompany" class="form-control form-control-sm" placeholder="Company (e.g. Google)" required /></div>
+                <div class="col-md-3"><input type="text" id="newRole" class="form-control form-control-sm" placeholder="Role (e.g. SDE Intern)" required /></div>
+                <div class="col-md-2"><input type="text" id="newPkg" class="form-control form-control-sm" placeholder="CTC (e.g. 12 LPA)" required /></div>
+                <div class="col-md-2"><input type="number" step="0.1" min="0" max="10" id="newCgpa" class="form-control form-control-sm" placeholder="Min CGPA" required /></div>
+                <div class="col-md-2"><button type="submit" class="btn btn-dark-slate btn-sm w-100">Publish Drive</button></div>
+              </form>
+            </div>
+
+            <!-- Candidate Shortlisting Table -->
+            <div class="portal-card p-4 mb-4">
+              <h6 class="fw-bold mb-3" style="color: var(--navy);">Candidate Shortlisting &amp; Selection</h6>
               <div class="table-responsive">
                 <table class="table table-sm align-middle mb-0">
                   <thead class="table-light">
-                    <tr>
-                      <th>Company</th>
-                      <th>Role</th>
-                      <th>Package</th>
-                      <th>Min CGPA</th>
-                      <th>Branches</th>
-                      <th>Deadline</th>
-                    </tr>
+                    <tr><th>Student</th><th>Dept</th><th>CGPA</th><th>Drive</th><th>Status</th><th>Action</th></tr>
                   </thead>
-                  <tbody id="staffDrivesTable"></tbody>
+                  <tbody id="adminCandidatesBody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Pending Success Stories Approval -->
+            <div class="portal-card p-4">
+              <h6 class="fw-bold mb-3" style="color: var(--navy);">Pending Success Stories Approval</h6>
+              <div id="pendingStoriesList" class="d-flex flex-column gap-2"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== FACULTY DASHBOARD ==================== -->
+    <section id="view-faculty" class="d-none py-4">
+      <div class="container">
+        <div class="dash-shell">
+          <aside class="dash-sidebar text-center">
+            <div class="avatar-circle avatar-faculty" id="facultyAvatar">F</div>
+            <h6 class="fw-bold mb-0" id="facultyName">Faculty Coordinator</h6>
+            <div class="text-secondary small mb-3" id="facultyRoleDept">CSE &middot; FACULTY</div>
+            <span class="badge bg-success-subtle text-success border border-success-subtle mb-3">Academic Mentor</span>
+            <hr />
+            <div class="text-start small">
+              <div class="text-secondary fw-semibold mb-1">Contact</div>
+              <div class="text-truncate" id="facultyEmail">faculty@rgukt.ac.in</div>
+            </div>
+          </aside>
+
+          <div>
+            <h4 class="fw-bold mb-3" style="color: var(--navy);">Faculty Coordinator Dashboard</h4>
+            <div class="row g-3 mb-4">
+              <div class="col-sm-6 col-xl-3"><div class="kpi-card"><div class="text-secondary small">Dept Students</div><div class="fs-4 fw-bold">120</div></div></div>
+              <div class="col-sm-6 col-xl-3"><div class="kpi-card kpi-green"><div class="text-secondary small">Eligible (&ge;7.5)</div><div class="fs-4 fw-bold">84</div></div></div>
+              <div class="col-sm-6 col-xl-3"><div class="kpi-card kpi-amber"><div class="text-secondary small">Mock Labs Done</div><div class="fs-4 fw-bold">18</div></div></div>
+              <div class="col-sm-6 col-xl-3"><div class="kpi-card kpi-purple"><div class="text-secondary small">Dept Placement %</div><div class="fs-4 fw-bold">70%</div></div></div>
+            </div>
+
+            <!-- Eligibility & Readiness Monitoring -->
+            <div class="portal-card p-4 mb-4">
+              <h6 class="fw-bold mb-3" style="color: var(--navy);">Department Student Eligibility &amp; Readiness</h6>
+              <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                  <thead class="table-light">
+                    <tr><th>Student</th><th>Branch</th><th>CGPA</th><th>Resume</th><th>Eligibility</th></tr>
+                  </thead>
+                  <tbody id="facultyStudentsBody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Active Drives Overview (Read-Only) -->
+            <div class="portal-card p-4">
+              <h6 class="fw-bold mb-3" style="color: var(--navy);">Active Campus Drives (Read-Only)</h6>
+              <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                  <thead class="table-light">
+                    <tr><th>Company</th><th>Role</th><th>Package</th><th>Min CGPA</th><th>Branches</th><th>Deadline</th></tr>
+                  </thead>
+                  <tbody id="facultyDrivesBody"></tbody>
                 </table>
               </div>
             </div>
@@ -667,24 +672,30 @@
     const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
     const OPEN_DRIVES = [
-      {
-        id: 1,
-        role: "Systems Engineer",
-        company: "Infosys",
-        pkg: "6.50 LPA",
-        minCgpa: 7.0,
-        branches: ["CSE", "ECE", "EEE"],
-        deadline: "2027-02-28"
-      },
-      {
-        id: 2,
-        role: "Software Engineer",
-        company: "Atlassian",
-        pkg: "14.00 LPA",
-        minCgpa: 8.0,
-        branches: ["CSE"],
-        deadline: "2027-03-15"
-      }
+      { id: 1, role: "Systems Engineer", company: "Infosys", pkg: "6.50 LPA", minCgpa: 7.0, branches: ["CSE", "ECE", "EEE"], deadline: "2027-02-28" },
+      { id: 2, role: "Software Engineer", company: "Atlassian", pkg: "14.00 LPA", minCgpa: 8.0, branches: ["CSE"], deadline: "2027-03-15" }
+    ];
+
+    const SUCCESS_STORIES = [
+      { name: "Ananya R.", company: "Infosys", role: "Systems Engineer", pkg: "6.50 LPA", quote: "Focused on SQL queries, Java OOP basics, and two mock interviews with the T&P Cell before the drive." },
+      { name: "Karthik M.", company: "Atlassian", role: "Software Engineer", pkg: "14.00 LPA", quote: "Consistent DSA practice and explaining my full-stack JDBC/Servlet project clearly made the difference." },
+      { name: "Sneha P.", company: "TCS", role: "Digital Developer", pkg: "7.00 LPA", quote: "Practicing aptitude daily on IndiaBIX and revising DBMS normalization helped me clear every round." }
+    ];
+
+    const PENDING_STORIES = [
+      { id: 101, name: "Nimitha K.", company: "Infosys", role: "Systems Engineer", pkg: "6.50 LPA", quote: "Practiced coding rounds and DBMS queries daily." }
+    ];
+
+    const ADMIN_CANDIDATES = [
+      { id: 1, student: "Nimitha K.", dept: "CSE", cgpa: 8.70, drive: "Atlassian — Software Engineer", status: "SHORTLISTED" },
+      { id: 2, student: "Nithu S.", dept: "CSE", cgpa: 8.50, drive: "Infosys — Systems Engineer", status: "APPLIED" },
+      { id: 3, student: "Rohan V.", dept: "ECE", cgpa: 7.80, drive: "Infosys — Systems Engineer", status: "SELECTED" }
+    ];
+
+    const FACULTY_ROSTER = [
+      { student: "Nimitha K.", branch: "CSE", cgpa: 8.70, resume: "Uploaded", eligible: "Infosys, Atlassian" },
+      { student: "Nithu S.", branch: "CSE", cgpa: 8.50, resume: "Pending", eligible: "Infosys, Atlassian" },
+      { student: "Rohan V.", branch: "ECE", cgpa: 7.80, resume: "Uploaded", eligible: "Infosys" }
     ];
 
     let currentUser = null;
@@ -698,12 +709,8 @@
       wrap.classList.remove("d-none");
     }
 
-    function hideBanner() {
-      document.getElementById("statusBannerWrap").classList.add("d-none");
-    }
-
     function switchView(view) {
-      ["home", "login", "register", "student", "staff"].forEach((id) => {
+      ["home", "login", "register", "student", "admin", "faculty"].forEach((id) => {
         document.getElementById(`view-${id}`).classList.toggle("d-none", id !== view);
       });
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -737,13 +744,35 @@
         switchView("login");
         return;
       }
-      if (currentUser.role === "STUDENT") {
+      const role = String(currentUser.role || "").trim().toUpperCase();
+      if (role === "ADMIN") {
+        renderAdminDashboard();
+        switchView("admin");
+      } else if (role === "FACULTY") {
+        renderFacultyDashboard();
+        switchView("faculty");
+      } else {
         renderStudentDashboard();
         switchView("student");
-      } else {
-        renderStaffDashboard();
-        switchView("staff");
       }
+    }
+
+    function renderPublicStories() {
+      const grid = document.getElementById("publicStoriesGrid");
+      grid.innerHTML = SUCCESS_STORIES.map((s) => `
+        <div class="col-md-4">
+          <div class="portal-card p-4 h-100 d-flex flex-column">
+            <div class="d-flex justify-content-between align-items-start mb-2">
+              <div>
+                <div class="fw-bold" style="color: var(--navy);">${s.name}</div>
+                <div class="small text-secondary">${s.role} at <strong>${s.company}</strong></div>
+              </div>
+              <span class="badge bg-success-subtle text-success border border-success-subtle">${s.pkg}</span>
+            </div>
+            <p class="small text-secondary mb-0 mt-2">&ldquo;${s.quote}&rdquo;</p>
+          </div>
+        </div>
+      `).join("");
     }
 
     function renderStudentDashboard() {
@@ -751,60 +780,110 @@
       const cgpa = Number(currentUser.cgpa || 0);
       const dept = currentUser.department || "CSE";
 
-      document.getElementById("dashAvatar").textContent = name.charAt(0).toUpperCase();
-      document.getElementById("dashName").textContent = name;
-      document.getElementById("dashRoleDept").textContent = `${dept} · ${currentUser.role}`;
-      document.getElementById("dashCgpa").textContent = cgpa.toFixed(2);
-      document.getElementById("dashEmail").textContent = currentUser.email || "";
-      document.getElementById("dashPlacementBadge").textContent = currentUser.placed ? "Placed" : "Active Candidate";
-      document.getElementById("kpiCgpa").textContent = cgpa.toFixed(2);
-      document.getElementById("kpiDrives").textContent = OPEN_DRIVES.length;
-      document.getElementById("kpiApps").textContent = appliedDriveIds.length;
+      document.getElementById("studentAvatar").textContent = name.charAt(0).toUpperCase();
+      document.getElementById("studentName").textContent = name;
+      document.getElementById("studentRoleDept").textContent = `${dept} · STUDENT`;
+      document.getElementById("studentCgpa").textContent = cgpa.toFixed(2);
+      document.getElementById("studentEmail").textContent = currentUser.email || "";
+      document.getElementById("studentPlacementBadge").textContent = currentUser.placed ? "Placed" : "Active Candidate";
+      document.getElementById("studentKpiCgpa").textContent = cgpa.toFixed(2);
+      document.getElementById("studentKpiDrives").textContent = OPEN_DRIVES.length;
+      document.getElementById("studentKpiApps").textContent = appliedDriveIds.length;
 
       const list = document.getElementById("drivesList");
-      list.innerHTML = "";
-
-      OPEN_DRIVES.forEach((d) => {
+      list.innerHTML = OPEN_DRIVES.map((d) => {
         const eligible = cgpa >= d.minCgpa && d.branches.includes(dept.toUpperCase());
         const applied = appliedDriveIds.includes(d.id);
-
-        const card = document.createElement("div");
-        card.className = "border rounded-3 p-3 bg-light-subtle";
-        card.innerHTML = `
-          <div class="d-flex justify-content-between align-items-start gap-2">
-            <div>
-              <div class="fw-semibold">${d.role} <span class="text-secondary fw-normal">at ${d.company}</span></div>
-              <div class="small text-secondary mt-1">
-                ${d.pkg} &middot; Min CGPA ${d.minCgpa.toFixed(2)} &middot; Branches: ${d.branches.join(", ")} &middot; Deadline: ${d.deadline}
+        return `
+          <div class="border rounded-3 p-3 bg-light-subtle">
+            <div class="d-flex justify-content-between align-items-start gap-2">
+              <div>
+                <div class="fw-semibold">${d.role} <span class="text-secondary fw-normal">at ${d.company}</span></div>
+                <div class="small text-secondary mt-1">${d.pkg} &middot; Min CGPA ${d.minCgpa.toFixed(2)} &middot; Branches: ${d.branches.join(", ")} &middot; Deadline: ${d.deadline}</div>
               </div>
+              <span class="badge ${eligible ? "bg-success-subtle text-success border border-success-subtle" : "bg-secondary-subtle text-secondary"}">${eligible ? "Eligible" : "Not Eligible"}</span>
             </div>
-            <span class="badge ${eligible ? "bg-success-subtle text-success border border-success-subtle" : "bg-secondary-subtle text-secondary"}">
-              ${eligible ? "Eligible" : "Not Eligible"}
-            </span>
-          </div>
-          <div class="mt-3 d-flex gap-2">
-            <button class="btn btn-sm ${applied ? "btn-success" : "btn-dark-slate"}" ${!eligible || applied ? "disabled" : ""} onclick="applyDrive(${d.id})">
-              ${applied ? "Applied" : "Apply"}
-            </button>
-          </div>
-        `;
-        list.appendChild(card);
-      });
+            <div class="mt-3">
+              <button class="btn btn-sm ${applied ? "btn-success" : "btn-dark-slate"}" ${!eligible || applied ? "disabled" : ""} onclick="applyDrive(${d.id})">${applied ? "Applied" : "Apply"}</button>
+            </div>
+          </div>`;
+      }).join("");
 
       const appsEl = document.getElementById("applicationsList");
-      if (appliedDriveIds.length === 0) {
-        appsEl.textContent = "You have not applied to any drives yet.";
-      } else {
-        appsEl.innerHTML = appliedDriveIds
-          .map((id) => {
+      appsEl.innerHTML = appliedDriveIds.length === 0
+        ? "You have not applied to any drives yet."
+        : appliedDriveIds.map((id) => {
             const d = OPEN_DRIVES.find((x) => x.id === id);
-            return `<div class="border rounded p-2 mb-2 d-flex justify-content-between align-items-center">
-              <span><strong>${d.company}</strong> — ${d.role}</span>
-              <span class="badge bg-info-subtle text-primary">Applied</span>
-            </div>`;
-          })
-          .join("");
-      }
+            return `<div class="border rounded p-2 mb-2 d-flex justify-content-between align-items-center"><span><strong>${d.company}</strong> — ${d.role}</span><span class="badge bg-info-subtle text-primary">Applied</span></div>`;
+          }).join("");
+    }
+
+    function renderAdminDashboard() {
+      const name = currentUser.fullName || "Placement Admin";
+      document.getElementById("adminAvatar").textContent = name.charAt(0).toUpperCase();
+      document.getElementById("adminName").textContent = name;
+      document.getElementById("adminRoleDept").textContent = `${currentUser.department || "T&P Cell"} · ADMIN`;
+      document.getElementById("adminEmail").textContent = currentUser.email || "";
+
+      document.getElementById("adminKpiDrives").textContent = OPEN_DRIVES.length;
+      document.getElementById("adminKpiSelected").textContent = ADMIN_CANDIDATES.filter((c) => c.status === "SELECTED").length;
+      document.getElementById("adminKpiStories").textContent = PENDING_STORIES.length;
+
+      document.getElementById("adminCandidatesBody").innerHTML = ADMIN_CANDIDATES.map((c) => `
+        <tr>
+          <td class="fw-semibold">${c.student}</td>
+          <td>${c.dept}</td>
+          <td>${c.cgpa.toFixed(2)}</td>
+          <td>${c.drive}</td>
+          <td><span class="badge bg-primary-subtle text-primary">${c.status}</span></td>
+          <td>
+            <select class="form-select form-select-sm" style="width: 135px;" onchange="updateCandidateStatus(${c.id}, this.value)">
+              <option ${c.status === "APPLIED" ? "selected" : ""}>APPLIED</option>
+              <option ${c.status === "SHORTLISTED" ? "selected" : ""}>SHORTLISTED</option>
+              <option ${c.status === "SELECTED" ? "selected" : ""}>SELECTED</option>
+              <option ${c.status === "REJECTED" ? "selected" : ""}>REJECTED</option>
+            </select>
+          </td>
+        </tr>`).join("");
+
+      const pendingEl = document.getElementById("pendingStoriesList");
+      pendingEl.innerHTML = PENDING_STORIES.length === 0
+        ? `<div class="text-secondary small">No pending stories to review.</div>`
+        : PENDING_STORIES.map((s) => `
+            <div class="border rounded-3 p-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+              <div>
+                <div class="fw-semibold small">${s.name} — ${s.company} (${s.role}, ${s.pkg})</div>
+                <div class="text-secondary small">${s.quote}</div>
+              </div>
+              <button class="btn btn-sm btn-success" onclick="approveStory(${s.id})">Approve &amp; Publish</button>
+            </div>`).join("");
+    }
+
+    function renderFacultyDashboard() {
+      const name = currentUser.fullName || "Faculty Coordinator";
+      document.getElementById("facultyAvatar").textContent = name.charAt(0).toUpperCase();
+      document.getElementById("facultyName").textContent = name;
+      document.getElementById("facultyRoleDept").textContent = `${currentUser.department || "CSE"} · FACULTY`;
+      document.getElementById("facultyEmail").textContent = currentUser.email || "";
+
+      document.getElementById("facultyStudentsBody").innerHTML = FACULTY_ROSTER.map((r) => `
+        <tr>
+          <td class="fw-semibold">${r.student}</td>
+          <td>${r.branch}</td>
+          <td>${r.cgpa.toFixed(2)}</td>
+          <td><span class="badge ${r.resume === "Uploaded" ? "bg-success-subtle text-success" : "bg-warning-subtle text-dark"}">${r.resume}</span></td>
+          <td>${r.eligible}</td>
+        </tr>`).join("");
+
+      document.getElementById("facultyDrivesBody").innerHTML = OPEN_DRIVES.map((d) => `
+        <tr>
+          <td class="fw-semibold">${d.company}</td>
+          <td>${d.role}</td>
+          <td>${d.pkg}</td>
+          <td>${d.minCgpa.toFixed(2)}</td>
+          <td>${d.branches.join(", ")}</td>
+          <td>${d.deadline}</td>
+        </tr>`).join("");
     }
 
     function applyDrive(id) {
@@ -815,26 +894,45 @@
       }
     }
 
-    function renderStaffDashboard() {
-      const name = currentUser.fullName || "Officer";
-      document.getElementById("staffAvatar").textContent = name.charAt(0).toUpperCase();
-      document.getElementById("staffName").textContent = name;
-      document.getElementById("staffRoleDept").textContent = `${currentUser.department || "T&P Cell"} · ${currentUser.role}`;
-      document.getElementById("staffEmail").textContent = currentUser.email || "";
-      document.getElementById("staffHeading").textContent =
-        currentUser.role === "FACULTY" ? "Faculty Coordinator Dashboard" : "Placement Admin Dashboard";
+    function handleCreateDrive(event) {
+      event.preventDefault();
+      const company = document.getElementById("newCompany").value.trim();
+      const role = document.getElementById("newRole").value.trim();
+      const pkg = document.getElementById("newPkg").value.trim();
+      const minCgpa = Number(document.getElementById("newCgpa").value);
 
-      document.getElementById("staffDrivesTable").innerHTML = OPEN_DRIVES.map(
-        (d) => `
-        <tr>
-          <td class="fw-semibold">${d.company}</td>
-          <td>${d.role}</td>
-          <td>${d.pkg}</td>
-          <td>${d.minCgpa.toFixed(2)}</td>
-          <td>${d.branches.join(", ")}</td>
-          <td>${d.deadline}</td>
-        </tr>`
-      ).join("");
+      OPEN_DRIVES.unshift({
+        id: Date.now(),
+        company,
+        role,
+        pkg,
+        minCgpa,
+        branches: ["CSE", "ECE"],
+        deadline: "2027-04-30"
+      });
+      event.target.reset();
+      showBanner(`Published new drive: ${role} at ${company}.`, "success");
+      renderAdminDashboard();
+    }
+
+    function updateCandidateStatus(id, status) {
+      const item = ADMIN_CANDIDATES.find((c) => c.id === id);
+      if (item) {
+        item.status = status;
+        showBanner(`Updated ${item.student} status to ${status}.`, "info");
+        renderAdminDashboard();
+      }
+    }
+
+    function approveStory(id) {
+      const idx = PENDING_STORIES.findIndex((s) => s.id === id);
+      if (idx !== -1) {
+        const [approved] = PENDING_STORIES.splice(idx, 1);
+        SUCCESS_STORIES.unshift(approved);
+        renderPublicStories();
+        renderAdminDashboard();
+        showBanner(`Approved and published ${approved.name}'s story on the Home page.`, "success");
+      }
     }
 
     async function handleLogin(event) {
@@ -877,7 +975,7 @@
           userId: data.userId,
           fullName: data.fullName,
           email: data.email,
-          role: data.role,
+          role: String(data.role || "STUDENT").trim().toUpperCase(),
           department: data.department,
           cgpa: data.cgpa,
           placed: Boolean(data.placed)
@@ -886,7 +984,7 @@
         updateNavForUser();
         showBanner(`Signed in from database as ${currentUser.fullName} (${currentUser.role}).`, "success");
         openRoleDashboard();
-      } catch (err) {
+      } catch {
         showBanner("Could not reach backend server at localhost:8080.", "danger");
       } finally {
         btn.disabled = false;
@@ -913,32 +1011,22 @@
       btn.textContent = "Registering...";
 
       try {
-        const body = new URLSearchParams({
-          action: "register",
-          fullName,
-          email,
-          password,
-          department,
-          cgpa,
-          skills
-        });
+        const body = new URLSearchParams({ action: "register", fullName, email, password, department, cgpa, skills });
         const res = await fetch(`${BACKEND_BASE}/auth`, {
           method: "POST",
           headers: { "Content-Type": "application/x-www-form-urlencoded" },
           body: body.toString()
         });
-
         const data = await res.json();
         if (!res.ok || !data.ok) {
           showBanner(data.error || "Registration failed.", "danger");
           return;
         }
-
         showBanner("Registration successful! Please sign in with your new account.", "success");
         document.getElementById("registerForm").reset();
         switchView("login");
         document.getElementById("loginEmail").value = email;
-      } catch (err) {
+      } catch {
         showBanner("Could not reach backend server at localhost:8080.", "danger");
       } finally {
         btn.disabled = false;
@@ -968,7 +1056,15 @@
 
     function handleStorySubmit(event) {
       event.preventDefault();
-      showBanner("Thank you! Your placement story has been queued for approval.", "success");
+      PENDING_STORIES.unshift({
+        id: Date.now(),
+        name: currentUser ? currentUser.fullName : "Student",
+        company: document.getElementById("storyCompany").value.trim(),
+        role: document.getElementById("storyRole").value.trim(),
+        pkg: `${document.getElementById("storyPkg").value} LPA`,
+        quote: document.getElementById("storyText").value.trim()
+      });
+      showBanner("Thank you! Your placement story has been sent to Admin for approval.", "success");
       event.target.reset();
     }
 
@@ -978,6 +1074,7 @@
       event.target.reset();
     }
 
+    renderPublicStories();
     updateNavForUser();
   </script>
 </body>
