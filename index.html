@@ -501,6 +501,7 @@
     </section>
 
     <!-- ==================== ADMIN DASHBOARD ==================== -->
+    <!-- ==================== ADMIN DASHBOARD ==================== -->
     <section id="view-admin" class="d-none py-4">
       <div class="container">
         <div class="dash-shell">
@@ -520,6 +521,27 @@
               <div class="col-sm-6 col-xl-3"><div class="kpi-card kpi-amber"><div class="text-secondary small">Pending Stories</div><div class="fs-4 fw-bold" id="adminKpiStories">0</div></div></div>
               <div class="col-sm-6 col-xl-3"><div class="kpi-card kpi-rose"><div class="text-secondary small">Highest CTC</div><div class="fs-4 fw-bold">14.0 LPA</div></div></div>
             </div>
+
+            <!-- HERE: Admin Analytics Charts (Pie + Branch Bar) -->
+            <div class="row g-3 mb-4">
+              <div class="col-lg-5">
+                <div class="portal-card p-4 h-100">
+                  <h6 class="fw-bold mb-2" style="color: var(--navy);">Overall Placement Status</h6>
+                  <div style="position: relative; height: 240px;">
+                    <canvas id="adminStatusPieChart"></canvas>
+                  </div>
+                </div>
+              </div>
+              <div class="col-lg-7">
+                <div class="portal-card p-4 h-100">
+                  <h6 class="fw-bold mb-2" style="color: var(--navy);">Branch-wise Applied vs Placed</h6>
+                  <div style="position: relative; height: 240px;">
+                    <canvas id="adminBranchBarChart"></canvas>
+                  </div>
+                </div>
+              </div>
+            </div>
+
             <div class="portal-card p-4 mb-4">
               <h6 class="fw-bold mb-3" style="color: var(--navy);">Post New Company Drive</h6>
               <form onsubmit="handleCreateDrive(event)" class="row g-2">
