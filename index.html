@@ -1183,5 +1183,94 @@
     setRegisterRole("STUDENT");
     updateNavForUser();
   </script>
+  <script>
+  (function () {
+    const STORIES_KEY = "spp_stories_state_v1";
+
+    function loadStories() {
+      try {
+        const raw = localStorage.getItem(STORIES_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) return parsed;
+        }
+      } catch (_) {}
+      return Array.isArray(window.STORIES) ? window.STORIES : [];
+    }
+
+    function saveStories(list) {
+      try {
+        localStorage.setItem(STORIES_KEY, JSON.stringify(list));
+      } catch (_) {}
+    }
+
+    window.STORIES = loadStories();
+
+    // Override / wrap handleApproveStory so approval persists across refresh & login
+    const prevApprove = window.handleApproveStory;
+    window.handleApproveStory = function (storyId) {
+      const list = loadStories();
+      const updated = list.map((s, idx) => {
+        const id = s && s.id !== undefined ? s.id : idx;
+        if (String(id) === String(storyId)) {
+          return Object.assign({}, s, { status: "APPROVED", approved: true });
+        }
+        return s;
+      });
+      window.STORIES = updated;
+      saveStories(updated);
+
+      if (typeof prevApprove === "function") {
+        try { prevApprove(storyId); } catch (_) {}
+      }
+      if (typeof renderPublicStories === "function") renderPublicStories();
+      if (typeof renderAdminDashboard === "function") renderAdminDashboard();
+    };
+
+    // Keep Admin pending stories list filtered to only unapproved stories
+    const prevRenderAdmin = window.renderAdminDashboard;
+    if (typeof prevRenderAdmin === "function") {
+      window.renderAdminDashboard = function () {
+        prevRenderAdmin();
+        const container = document.getElementById("pendingStoriesList");
+        if (!container) return;
+
+        const stories = loadStories();
+        window.STORIES = stories;
+        const pending = stories.filter(
+          (s) => !s.approved && String(s.status || "").toUpperCase() !== "APPROVED"
+        );
+
+        const kpiEl = document.getElementById("adminKpiStories");
+        if (kpiEl) kpiEl.textContent = String(pending.length);
+
+        if (pending.length === 0) {
+          container.innerHTML = '<div class="small text-secondary">No pending stories for approval.</div>';
+          return;
+        }
+
+        container.innerHTML = pending
+          .map((s, idx) => {
+            const id = s && s.id !== undefined ? s.id : idx;
+            const name = s.studentName || s.name || "Student";
+            const company = s.company || "";
+            const role = s.role || "";
+            const pkg = s.packageLpa || s.pkg || "";
+            return `
+              <div class="border rounded p-2 d-flex justify-content-between align-items-center gap-2">
+                <div class="small">
+                  <strong>${name}</strong> — ${company} (${role}${pkg ? ", " + pkg + " LPA" : ""})
+                </div>
+                <button type="button" class="btn btn-success btn-sm" onclick="handleApproveStory('${id}')">
+                  Approve
+                </button>
+              </div>
+            `;
+          })
+          .join("");
+      };
+    }
+  })();
+</script>
 </body>
 </html>
