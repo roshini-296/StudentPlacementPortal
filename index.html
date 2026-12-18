@@ -542,6 +542,7 @@
       ? `${window.location.origin}/StudentPlacementPortal`
       : "http://localhost:8080/StudentPlacementPortal";
     const API_BASE = `${BACKEND_BASE}/api`;
+    const SESSION_KEY = "spp_active_user_v1";
     const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
     let OPEN_DRIVES = [
@@ -1007,6 +1008,7 @@
           cgpa: data.cgpa,
           placed: Boolean(data.placed)
         };
+        localStorage.setItem(SESSION_KEY, JSON.stringify(currentUser));
         updateNavForUser();
         showBanner(`Signed in as ${currentUser.fullName} (${currentUser.role}).`, "success");
         await openRoleDashboard();
@@ -1059,7 +1061,17 @@
       }
     }
 
-    function handleLogout() {
+    async function handleLogout() {
+      try {
+        await fetch(`${BACKEND_BASE}/auth`, {
+          method: "POST",
+          credentials: "include",
+          headers: { "Content-Type": "application/x-www-form-urlencoded" },
+          body: new URLSearchParams({ action: "logout" }).toString()
+        });
+      } catch (_) {}
+
+      localStorage.removeItem(SESSION_KEY);
       currentUser = null;
       appliedDriveIds = [];
       updateNavForUser();
@@ -1081,10 +1093,44 @@
       e.target.reset();
     }
 
+    async function restoreSessionOnLoad() {
+      try {
+        const res = await fetch(`${BACKEND_BASE}/auth`, { credentials: "include" });
+        if (res.ok) {
+          const data = await res.json();
+          if (data.ok) {
+            currentUser = {
+              userId: data.userId,
+              fullName: data.fullName,
+              email: data.email,
+              role: String(data.role || "STUDENT").trim().toUpperCase(),
+              department: data.department,
+              cgpa: data.cgpa,
+              placed: Boolean(data.placed)
+            };
+            localStorage.setItem(SESSION_KEY, JSON.stringify(currentUser));
+            updateNavForUser();
+            await openRoleDashboard();
+            return;
+          }
+        }
+      } catch (_) {}
+
+      try {
+        const saved = localStorage.getItem(SESSION_KEY);
+        if (saved) {
+          currentUser = JSON.parse(saved);
+          updateNavForUser();
+          await openRoleDashboard();
+        }
+      } catch (_) {}
+    }
+
     setRegisterRole("STUDENT");
     updateNavForUser();
     renderHomePlacementChart();
     loadStoriesFromDB();
+    restoreSessionOnLoad();
   </script>
 </body>
 </html>
