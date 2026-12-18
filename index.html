@@ -169,199 +169,6 @@
     #statusBanner { position: sticky; top: 10px; z-index: 1020; }
   </style>
 </head>
-  <script>
-  (function () {
-    const SPP_STORIES_KEY = "spp_stories_state_v1";
-    let homeChartInstance = null;
-    let studentChartInstance = null;
-    let adminPieInstance = null;
-    let adminBarInstance = null;
-
-    function getPersistedStories(fallback = []) {
-      try {
-        const raw = localStorage.getItem(SPP_STORIES_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (Array.isArray(parsed)) return parsed;
-        }
-      } catch (_) {}
-      return Array.isArray(fallback) ? fallback : [];
-    }
-
-    function setPersistedStories(list) {
-      try {
-        localStorage.setItem(SPP_STORIES_KEY, JSON.stringify(list));
-      } catch (_) {}
-    }
-
-    window.syncStoriesState = function (defaultStories) {
-      const current = getPersistedStories(defaultStories);
-      window.STORIES = current;
-      return current;
-    };
-
-    window.approveStoryById = function (storyId) {
-      const list = getPersistedStories(window.STORIES || []);
-      const updated = list.map((s, idx) => {
-        const id = s && s.id !== undefined ? s.id : idx;
-        return String(id) === String(storyId)
-          ? Object.assign({}, s, { status: "APPROVED", approved: true })
-          : s;
-      });
-      window.STORIES = updated;
-      setPersistedStories(updated);
-      if (typeof renderPublicStories === "function") renderPublicStories();
-      if (typeof renderAdminDashboard === "function") renderAdminDashboard();
-    };
-
-    function getCandidatesSafe() {
-      if (Array.isArray(window.ADMIN_CANDIDATES)) return window.ADMIN_CANDIDATES;
-      if (typeof ADMIN_CANDIDATES !== "undefined" && Array.isArray(ADMIN_CANDIDATES)) return ADMIN_CANDIDATES;
-      return [];
-    }
-
-    function getDrivesSafe() {
-      if (Array.isArray(window.OPEN_DRIVES)) return window.OPEN_DRIVES;
-      if (typeof OPEN_DRIVES !== "undefined" && Array.isArray(OPEN_DRIVES)) return OPEN_DRIVES;
-      return [];
-    }
-
-    function getAppliedIdsSafe() {
-      if (Array.isArray(window.appliedDriveIds)) return window.appliedDriveIds;
-      if (typeof appliedDriveIds !== "undefined" && Array.isArray(appliedDriveIds)) return appliedDriveIds;
-      return [];
-    }
-
-    window.renderHomePlacementChart = function () {
-      const ctx = document.getElementById("homePlacementChart");
-      if (!ctx || typeof Chart === "undefined") return;
-      if (homeChartInstance) homeChartInstance.destroy();
-
-      homeChartInstance = new Chart(ctx, {
-        type: "bar",
-        data: {
-          labels: ["CSE", "ECE", "EEE", "MECH", "CIVIL"],
-          datasets: [
-            { label: "2024", data: [62, 41, 24, 18, 12], backgroundColor: "#94a3b8", borderRadius: 6 },
-            { label: "2025", data: [74, 49, 30, 22, 16], backgroundColor: "#0ea5e9", borderRadius: 6 },
-            { label: "2026", data: [88, 56, 36, 27, 19], backgroundColor: "#0b2545", borderRadius: 6 }
-          ]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: { legend: { position: "top" } },
-          scales: { y: { beginAtZero: true, title: { display: true, text: "Students Placed" } } }
-        }
-      });
-    };
-
-    window.renderStudentPerfChart = function () {
-      const ctx = document.getElementById("studentPerfChart");
-      if (!ctx || typeof Chart === "undefined") return;
-      if (studentChartInstance) studentChartInstance.destroy();
-
-      const user = (typeof currentUser !== "undefined" && currentUser) ? currentUser : { cgpa: 0, department: "CSE" };
-      const appliedIds = getAppliedIdsSafe();
-      const drives = getDrivesSafe();
-
-      const cgpaScore = Math.min(100, Math.round((Number(user.cgpa || 0) / 10) * 100));
-      const appsScore = Math.min(100, appliedIds.length * 35);
-      const resumeFile = document.getElementById("resumeInput")?.files?.[0];
-      const resumeScore = resumeFile ? 100 : 30;
-      const dept = String(user.department || "CSE").toUpperCase();
-      const eligCount = drives.filter(
-        (d) => Number(user.cgpa || 0) >= Number(d.minCgpa || 0) && (!d.branches || d.branches.includes(dept))
-      ).length;
-      const eligScore = drives.length ? Math.round((eligCount / drives.length) * 100) : 0;
-
-      studentChartInstance = new Chart(ctx, {
-        type: "bar",
-        data: {
-          labels: ["CGPA %", "Drive Eligibility %", "Resume Ready %", "Applications %"],
-          datasets: [{
-            label: "Your Score (%)",
-            data: [cgpaScore, eligScore, resumeScore, appsScore],
-            backgroundColor: ["#0b2545", "#10b981", "#0ea5e9", "#f59e0b"],
-            borderRadius: 8
-          }]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          scales: { y: { beginAtZero: true, max: 100 } },
-          plugins: { legend: { display: false } }
-        }
-      });
-    };
-
-    window.renderAdminCharts = function () {
-      if (typeof Chart === "undefined") return;
-      const candidates = getCandidatesSafe();
-
-      const selected = candidates.filter((c) => c.status === "SELECTED").length;
-      const shortlisted = candidates.filter((c) => c.status === "SHORTLISTED").length;
-      const applied = candidates.filter((c) => c.status === "APPLIED").length;
-      const behind = candidates.filter((c) => c.status === "REJECTED").length;
-
-      const pieCtx = document.getElementById("adminStatusPieChart");
-      if (pieCtx) {
-        if (adminPieInstance) adminPieInstance.destroy();
-        adminPieInstance = new Chart(pieCtx, {
-          type: "doughnut",
-          data: {
-            labels: ["Placed (Selected)", "Shortlisted", "Applied", "Behind / Rejected"],
-            datasets: [{
-              data: [selected, shortlisted, applied, behind],
-              backgroundColor: ["#10b981", "#0ea5e9", "#f59e0b", "#f43f5e"]
-            }]
-          },
-          options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: { legend: { position: "bottom" } }
-          }
-        });
-      }
-
-      const barCtx = document.getElementById("adminBranchBarChart");
-      if (barCtx) {
-        if (adminBarInstance) adminBarInstance.destroy();
-        const branches = ["CSE", "ECE", "EEE", "MECH"];
-        const totalByBranch = branches.map((b) => candidates.filter((c) => c.dept === b).length);
-        const placedByBranch = branches.map((b) => candidates.filter((c) => c.dept === b && c.status === "SELECTED").length);
-
-        adminBarInstance = new Chart(barCtx, {
-          type: "bar",
-          data: {
-            labels: branches,
-            datasets: [
-              { label: "Applied / Active", data: totalByBranch, backgroundColor: "#0ea5e9", borderRadius: 6 },
-              { label: "Placed", data: placedByBranch, backgroundColor: "#10b981", borderRadius: 6 }
-            ]
-          },
-          options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } }
-          }
-        });
-      }
-    };
-
-    function bootCharts() {
-      try { window.renderHomePlacementChart(); } catch (e) { console.error(e); }
-      try { window.renderStudentPerfChart(); } catch (e) { console.error(e); }
-      try { window.renderAdminCharts(); } catch (e) { console.error(e); }
-    }
-
-    if (document.readyState === "loading") {
-      document.addEventListener("DOMContentLoaded", bootCharts);
-    } else {
-      bootCharts();
-    }
-  })();
-</script>
 <body>
 
   <!-- NAVBAR -->
@@ -422,38 +229,6 @@
         </div>
       </div>
 
-      <!-- Placement Cell Highlights -->
-      <div class="container pb-5">
-        <div class="portal-card p-4">
-          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-            <div>
-              <h5 class="fw-bold mb-1" style="color: var(--navy);">Training &amp; Placement Cell Highlights</h5>
-              <div class="text-secondary small">Campus recruitment drives, coding &amp; aptitude prep, and career mentorship.</div>
-            </div>
-            <span class="pill-tag-dark">Campus T&amp;P Cell</span>
-          </div>
-          <div class="row g-3">
-            <div class="col-md-4">
-              <div class="border rounded-3 overflow-hidden bg-light h-100">
-                <img src="data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 320'%3E%3Crect width='600' height='320' fill='%230b2545'/%3E%3Crect x='36' y='36' width='528' height='248' rx='14' fill='%23071930' stroke='%231e3a5f' stroke-width='2'/%3E%3Ccircle cx='145' cy='155' r='44' fill='%230ea5e9' fill-opacity='0.22' stroke='%230ea5e9' stroke-width='2'/%3E%3Cpath d='M126 162l13 13 25-28' fill='none' stroke='%237dd3fc' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3Crect x='220' y='112' width='270' height='18' rx='6' fill='%23f8fafc'/%3E%3Crect x='220' y='144' width='210' height='12' rx='6' fill='%2394a3b8'/%3E%3Crect x='220' y='172' width='165' height='28' rx='8' fill='%230ea5e9'/%3E%3Ctext x='302' y='191' fill='%23ffffff' font-family='sans-serif' font-size='13' font-weight='600' text-anchor='middle'%3ECampus Drive%3C/text%3E%3C/svg%3E" alt="Campus Drive" class="w-100" style="height:165px;object-fit:cover;" />
-                <div class="p-3"><div class="fw-semibold small">Campus Recruitment Drives</div><div class="text-secondary small">Recruiter onboarding, technical rounds, and offer rollouts.</div></div>
-              </div>
-            </div>
-            <div class="col-md-4">
-              <div class="border rounded-3 overflow-hidden bg-light h-100">
-                <img src="data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 320'%3E%3Crect width='600' height='320' fill='%23071930'/%3E%3Crect x='36' y='36' width='528' height='248' rx='14' fill='%230b2545' stroke='%231e3a5f' stroke-width='2'/%3E%3Crect x='74' y='86' width='200' height='148' rx='10' fill='%23071930' stroke='%23334155' stroke-width='2'/%3E%3Ctext x='96' y='122' fill='%2338bdf8' font-family='monospace' font-size='16'%3E%7B SQL + DSA %7D%3C/text%3E%3Ctext x='96' y='152' fill='%23e2e8f0' font-family='monospace' font-size='13'%3EJava / Servlets%3C/text%3E%3Crect x='304' y='108' width='220' height='16' rx='6' fill='%23f8fafc'/%3E%3Crect x='304' y='168' width='150' height='28' rx='8' fill='%2310b981'/%3E%3Ctext x='379' y='187' fill='%23ffffff' font-family='sans-serif' font-size='13' font-weight='600' text-anchor='middle'%3EPrep Sessions%3C/text%3E%3C/svg%3E" alt="Prep Sessions" class="w-100" style="height:165px;object-fit:cover;" />
-                <div class="p-3"><div class="fw-semibold small">Skill &amp; Mock Interview Labs</div><div class="text-secondary small">Structured DSA, core CS, resume reviews, and mock rounds.</div></div>
-              </div>
-            </div>
-            <div class="col-md-4">
-              <div class="border rounded-3 overflow-hidden bg-light h-100">
-                <img src="data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 320'%3E%3Crect width='600' height='320' fill='%230b2545'/%3E%3Crect x='36' y='36' width='528' height='248' rx='14' fill='%23071930' stroke='%231e3a5f' stroke-width='2'/%3E%3Crect x='76' y='192' width='56' height='54' rx='6' fill='%23334155'/%3E%3Crect x='146' y='162' width='56' height='84' rx='6' fill='%23475569'/%3E%3Crect x='216' y='124' width='56' height='122' rx='6' fill='%2338bdf8'/%3E%3Crect x='304' y='168' width='170' height='28' rx='8' fill='%234f46e5'/%3E%3Ctext x='389' y='187' fill='%23ffffff' font-family='sans-serif' font-size='13' font-weight='600' text-anchor='middle'%3EPlacement Cell%3C/text%3E%3C/svg%3E" alt="Placement Cell" class="w-100" style="height:165px;object-fit:cover;" />
-                <div class="p-3"><div class="fw-semibold small">Career Guidance &amp; Cell Desk</div><div class="text-secondary small">Direct faculty mentoring and placement officer oversight.</div></div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
       <!-- Placement Analytics (Year & Branch-wise) -->
       <div class="container pb-5">
         <div class="portal-card p-4">
@@ -493,21 +268,6 @@
         <div class="row g-3" id="publicStoriesGrid"></div>
       </div>
 
-      <!-- References -->
-      <div class="bg-white py-5 border-top border-bottom">
-        <div class="container">
-          <div class="text-center mb-4">
-            <h4 class="fw-bold mb-1" style="color: var(--navy);">References &amp; Preparation Resources</h4>
-            <p class="text-secondary small mb-0">Quick links recommended by the Training &amp; Placement Cell</p>
-          </div>
-          <div class="row g-3">
-            <div class="col-md-4"><div class="portal-card p-3 h-100"><div class="fw-semibold mb-1" style="color: var(--navy);">Coding &amp; DSA Practice</div><p class="text-secondary small mb-2">Daily algorithms and interview patterns.</p><div class="small"><a href="https://leetcode.com/" target="_blank" rel="noopener">LeetCode</a> &middot; <a href="https://www.geeksforgeeks.org/" target="_blank" rel="noopener">GeeksforGeeks</a></div></div></div>
-            <div class="col-md-4"><div class="portal-card p-3 h-100"><div class="fw-semibold mb-1" style="color: var(--navy);">Java, SQL &amp; CS Fundamentals</div><p class="text-secondary small mb-2">DBMS, OS, OOP, and Servlets/JDBC guides.</p><div class="small"><a href="https://www.javatpoint.com/" target="_blank" rel="noopener">JavaTpoint</a> &middot; <a href="https://www.w3schools.com/sql/" target="_blank" rel="noopener">W3Schools SQL</a></div></div></div>
-            <div class="col-md-4"><div class="portal-card p-3 h-100"><div class="fw-semibold mb-1" style="color: var(--navy);">Aptitude &amp; Resume Prep</div><p class="text-secondary small mb-2">Quantitative aptitude and ATS resume templates.</p><div class="small"><a href="https://www.indiabix.com/" target="_blank" rel="noopener">IndiaBIX</a> &middot; <a href="https://www.overleaf.com/gallery/tagged/cv" target="_blank" rel="noopener">Overleaf CV</a></div></div></div>
-          </div>
-        </div>
-      </div>
-
       <!-- Contact Footer -->
       <div class="contact-footer">
         <div class="container">
@@ -541,11 +301,6 @@
             <p class="small text-light opacity-75 mb-4">
               Your role is loaded from MySQL (<code>STUDENT</code>, <code>FACULTY</code>, or <code>ADMIN</code>) and routes to your dedicated dashboard.
             </p>
-            <ul class="small list-unstyled opacity-75 mb-0">
-              <li class="mb-2">&#10003; Student Dashboard</li>
-              <li class="mb-2">&#10003; Faculty Coordinator Dashboard</li>
-              <li>&#10003; Placement Admin Dashboard</li>
-            </ul>
           </div>
           <div class="col-md-7 login-right">
             <h4 class="fw-bold text-center mb-1" style="color: var(--navy);">Portal Login</h4>
@@ -572,7 +327,7 @@
       </div>
     </section>
 
-    <!-- ==================== REGISTER (STUDENT / FACULTY / ADMIN) ==================== -->
+    <!-- ==================== REGISTER ==================== -->
     <section id="view-register" class="d-none py-5">
       <div class="container" style="max-width: 700px;">
         <div class="portal-card p-4 p-md-5">
@@ -581,27 +336,16 @@
             <h4 class="fw-bold mb-1" id="regHeading" style="color: var(--navy);">Create Student Account</h4>
             <p class="text-secondary small mb-0">Select your role below to register into the database.</p>
           </div>
-
           <div class="btn-group w-100 mb-4" role="group">
             <button type="button" class="btn btn-dark-slate" id="roleTabSTUDENT" onclick="setRegisterRole('STUDENT')">Student</button>
             <button type="button" class="btn btn-outline-secondary" id="roleTabFACULTY" onclick="setRegisterRole('FACULTY')">Faculty</button>
             <button type="button" class="btn btn-outline-secondary" id="roleTabADMIN" onclick="setRegisterRole('ADMIN')">Admin</button>
           </div>
-
           <form id="registerForm" onsubmit="handleRegister(event)" class="row g-3">
             <input type="hidden" id="regRole" value="STUDENT" />
-            <div class="col-md-6">
-              <label class="form-label small fw-semibold">Full Name</label>
-              <input type="text" id="regFullName" class="form-control" required />
-            </div>
-            <div class="col-md-6">
-              <label class="form-label small fw-semibold">Email Address</label>
-              <input type="email" id="regEmail" class="form-control" required />
-            </div>
-            <div class="col-md-6">
-              <label class="form-label small fw-semibold">Password</label>
-              <input type="password" id="regPassword" class="form-control" minlength="6" required />
-            </div>
+            <div class="col-md-6"><label class="form-label small fw-semibold">Full Name</label><input type="text" id="regFullName" class="form-control" required /></div>
+            <div class="col-md-6"><label class="form-label small fw-semibold">Email Address</label><input type="email" id="regEmail" class="form-control" required /></div>
+            <div class="col-md-6"><label class="form-label small fw-semibold">Password</label><input type="password" id="regPassword" class="form-control" minlength="6" required /></div>
             <div class="col-md-6">
               <label class="form-label small fw-semibold">Department</label>
               <select id="regDept" class="form-select" required>
@@ -609,32 +353,18 @@
                 <option value="MECH">MECH</option><option value="CIVIL">CIVIL</option><option value="T&P Cell">T&amp;P Cell</option>
               </select>
             </div>
-
-            <!-- Student-only fields -->
-            <div class="col-md-4" id="regStudentCgpaWrap">
-              <label class="form-label small fw-semibold">CGPA</label>
-              <input type="number" step="0.01" min="0" max="10" id="regCgpa" class="form-control" value="8.00" />
-            </div>
-            <div class="col-md-8" id="regStudentSkillsWrap">
-              <label class="form-label small fw-semibold">Skills</label>
-              <input type="text" id="regSkills" class="form-control" placeholder="Java, SQL, HTML, CSS, DSA" />
-            </div>
-
-            <!-- Faculty/Admin access code field -->
+            <div class="col-md-4" id="regStudentCgpaWrap"><label class="form-label small fw-semibold">CGPA</label><input type="number" step="0.01" min="0" max="10" id="regCgpa" class="form-control" value="8.00" /></div>
+            <div class="col-md-8" id="regStudentSkillsWrap"><label class="form-label small fw-semibold">Skills</label><input type="text" id="regSkills" class="form-control" placeholder="Java, SQL, HTML, CSS, DSA" /></div>
             <div class="col-12 d-none" id="regStaffCodeWrap">
               <label class="form-label small fw-semibold" id="regStaffCodeLabel">Staff Access Code</label>
               <input type="password" id="regStaffCode" class="form-control" placeholder="Enter Faculty (FACULTY2026) or Admin (ADMIN2026) code" />
             </div>
-
-            <div class="col-12">
-              <button type="submit" id="regSubmitBtn" class="btn btn-dark-slate w-100 fw-semibold py-2">Create Student Account</button>
-            </div>
+            <div class="col-12"><button type="submit" id="regSubmitBtn" class="btn btn-dark-slate w-100 fw-semibold py-2">Create Student Account</button></div>
           </form>
         </div>
       </div>
     </section>
 
-    <!-- ==================== STUDENT DASHBOARD ==================== -->
     <!-- ==================== STUDENT DASHBOARD ==================== -->
     <section id="view-student" class="d-none py-4">
       <div class="container">
@@ -661,7 +391,6 @@
               <div class="col-sm-6 col-xl-3"><div class="kpi-card kpi-purple"><div class="text-secondary small">Current CGPA</div><div class="fs-4 fw-bold" id="studentKpiCgpa">0.00</div></div></div>
             </div>
 
-            <!-- HERE: Student Performance Graph -->
             <div class="portal-card p-4 mb-4">
               <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
                 <h6 class="fw-bold mb-0" style="color: var(--navy);">My Placement Readiness &amp; Performance</h6>
@@ -694,7 +423,6 @@
     </section>
 
     <!-- ==================== ADMIN DASHBOARD ==================== -->
-    <!-- ==================== ADMIN DASHBOARD ==================== -->
     <section id="view-admin" class="d-none py-4">
       <div class="container">
         <div class="dash-shell">
@@ -715,22 +443,17 @@
               <div class="col-sm-6 col-xl-3"><div class="kpi-card kpi-rose"><div class="text-secondary small">Highest CTC</div><div class="fs-4 fw-bold">14.0 LPA</div></div></div>
             </div>
 
-            <!-- HERE: Admin Analytics Charts (Pie + Branch Bar) -->
             <div class="row g-3 mb-4">
               <div class="col-lg-5">
                 <div class="portal-card p-4 h-100">
                   <h6 class="fw-bold mb-2" style="color: var(--navy);">Overall Placement Status</h6>
-                  <div style="position: relative; height: 240px;">
-                    <canvas id="adminStatusPieChart"></canvas>
-                  </div>
+                  <div style="position: relative; height: 240px;"><canvas id="adminStatusPieChart"></canvas></div>
                 </div>
               </div>
               <div class="col-lg-7">
                 <div class="portal-card p-4 h-100">
                   <h6 class="fw-bold mb-2" style="color: var(--navy);">Branch-wise Applied vs Placed</h6>
-                  <div style="position: relative; height: 240px;">
-                    <canvas id="adminBranchBarChart"></canvas>
-                  </div>
+                  <div style="position: relative; height: 240px;"><canvas id="adminBranchBarChart"></canvas></div>
                 </div>
               </div>
             </div>
@@ -745,6 +468,7 @@
                 <div class="col-md-2"><button type="submit" class="btn btn-dark-slate btn-sm w-100">Publish</button></div>
               </form>
             </div>
+
             <div class="portal-card p-4 mb-4">
               <h6 class="fw-bold mb-3" style="color: var(--navy);">Candidate Shortlisting &amp; Selection</h6>
               <div class="table-responsive">
@@ -754,6 +478,7 @@
                 </table>
               </div>
             </div>
+
             <div class="portal-card p-4">
               <h6 class="fw-bold mb-3" style="color: var(--navy);">Pending Success Stories Approval</h6>
               <div id="pendingStoriesList" class="d-flex flex-column gap-2"></div>
@@ -813,31 +538,21 @@
   </footer>
 
   <script>
-    const BACKEND_BASE = "http://localhost:8080/StudentPlacementPortal";
+    const BACKEND_BASE = window.location.port === "8080"
+      ? `${window.location.origin}/StudentPlacementPortal`
+      : "http://localhost:8080/StudentPlacementPortal";
+    const API_BASE = `${BACKEND_BASE}/api`;
     const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
-    const OPEN_DRIVES = [
+    let OPEN_DRIVES = [
       { id: 1, role: "Systems Engineer", company: "Infosys", pkg: "6.50 LPA", minCgpa: 7.0, branches: ["CSE", "ECE", "EEE"], deadline: "2027-02-28" },
       { id: 2, role: "Software Engineer", company: "Atlassian", pkg: "14.00 LPA", minCgpa: 8.0, branches: ["CSE"], deadline: "2027-03-15" }
     ];
 
-    const SUCCESS_STORIES = [
-      { name: "Ananya R.", company: "Infosys", role: "Systems Engineer", pkg: "6.50 LPA", quote: "Focused on SQL queries, Java OOP basics, and two mock interviews before the drive." },
-      { name: "Karthik M.", company: "Atlassian", role: "Software Engineer", pkg: "14.00 LPA", quote: "Consistent DSA practice and explaining my full-stack JDBC/Servlet project helped." },
-      { name: "Sneha P.", company: "TCS", role: "Digital Developer", pkg: "7.00 LPA", quote: "Practicing aptitude daily on IndiaBIX and revising DBMS helped clear every round." }
-    ];
-
-    const PENDING_STORIES = [
-      { id: 101, name: "Nimitha K.", company: "Infosys", role: "Systems Engineer", pkg: "6.50 LPA", quote: "Practiced coding rounds and DBMS queries daily." }
-    ];
-
-    const ADMIN_CANDIDATES = [
-      { id: 1, student: "Nimitha K.", dept: "CSE", cgpa: 8.70, drive: "Atlassian — Software Engineer", status: "SHORTLISTED" },
-      { id: 2, student: "Nithu S.", dept: "CSE", cgpa: 8.50, drive: "Infosys — Systems Engineer", status: "APPLIED" },
-      { id: 3, student: "Rohan V.", dept: "ECE", cgpa: 7.80, drive: "Infosys — Systems Engineer", status: "SELECTED" }
-    ];
-
-    const FACULTY_ROSTER = [
+    let SUCCESS_STORIES = [];
+    let PENDING_STORIES = [];
+    let ADMIN_CANDIDATES = [];
+    let FACULTY_ROSTER = [
       { student: "Nimitha K.", branch: "CSE", cgpa: 8.70, resume: "Uploaded", eligible: "Infosys, Atlassian" },
       { student: "Nithu S.", branch: "CSE", cgpa: 8.50, resume: "Pending", eligible: "Infosys, Atlassian" },
       { student: "Rohan V.", branch: "ECE", cgpa: 7.80, resume: "Uploaded", eligible: "Infosys" }
@@ -845,6 +560,10 @@
 
     let currentUser = null;
     let appliedDriveIds = [];
+    let homeChartInstance = null;
+    let studentChartInstance = null;
+    let adminPieInstance = null;
+    let adminBarInstance = null;
 
     function showBanner(msg, type = "success") {
       const wrap = document.getElementById("statusBannerWrap");
@@ -859,17 +578,18 @@
         document.getElementById(`view-${id}`).classList.toggle("d-none", id !== view);
       });
       window.scrollTo({ top: 0, behavior: "smooth" });
+      if (view === "home") renderHomePlacementChart();
     }
 
     function setRegisterRole(role) {
       const normalized = ["STUDENT", "FACULTY", "ADMIN"].includes(role) ? role : "STUDENT";
       document.getElementById("regRole").value = normalized;
-      document.getElementById("regHeading").textContent = `Create ${normalized.charAt(0) + normalized.slice(1).toLowerCase()} Account`;
-      document.getElementById("regSubmitBtn").textContent = `Create ${normalized.charAt(0) + normalized.slice(1).toLowerCase()} Account`;
+      const label = normalized.charAt(0) + normalized.slice(1).toLowerCase();
+      document.getElementById("regHeading").textContent = `Create ${label} Account`;
+      document.getElementById("regSubmitBtn").textContent = `Create ${label} Account`;
 
       ["STUDENT", "FACULTY", "ADMIN"].forEach((r) => {
-        const btn = document.getElementById(`roleTab${r}`);
-        btn.className = r === normalized ? "btn btn-dark-slate" : "btn btn-outline-secondary";
+        document.getElementById(`roleTab${r}`).className = r === normalized ? "btn btn-dark-slate" : "btn btn-outline-secondary";
       });
 
       const isStudent = normalized === "STUDENT";
@@ -908,38 +628,193 @@
       }
     }
 
-   function openRoleDashboard() {
-  if (!currentUser) {
-    switchView("login");
-    return;
-  }
-  const role = String(currentUser.role || "").trim().toUpperCase();
-  if (role === "ADMIN") {
-    renderAdminDashboard();
-    switchView("admin");
-  } else if (role === "FACULTY") {
-    renderFacultyDashboard();
-    switchView("faculty");
-  } else if (role === "STUDENT") {
-    renderStudentDashboard();
-    switchView("student");
-  } else {
-    showBanner(`Unknown role "${role}". Please contact Admin.`, "danger");
-    switchView("login");
-  }
-}
+    async function openRoleDashboard() {
+      if (!currentUser) return switchView("login");
+      const role = String(currentUser.role || "").trim().toUpperCase();
+      if (role === "ADMIN") {
+        await Promise.all([loadAdminCandidatesFromDB(), loadStoriesFromDB()]);
+        renderAdminDashboard();
+        switchView("admin");
+      } else if (role === "FACULTY") {
+        renderFacultyDashboard();
+        switchView("faculty");
+      } else {
+        await loadMyApplicationsFromDB();
+        renderStudentDashboard();
+        switchView("student");
+      }
+    }
 
+    // ---------- DB API LOADERS ----------
+    async function loadStoriesFromDB() {
+      try {
+        const [approvedRes, pendingRes] = await Promise.all([
+          fetch(`${API_BASE}/stories?status=APPROVED`, { credentials: "include" }),
+          fetch(`${API_BASE}/stories?status=PENDING`, { credentials: "include" })
+        ]);
+        if (approvedRes.ok) {
+          const rows = await approvedRes.json();
+          SUCCESS_STORIES = rows.map((s) => ({
+            id: s.id,
+            name: s.studentName || "Student",
+            company: s.company,
+            role: s.role,
+            pkg: `${s.packageLpa} LPA`,
+            quote: s.text
+          }));
+          renderPublicStories();
+        }
+        if (pendingRes.ok) {
+          const rows = await pendingRes.json();
+          PENDING_STORIES = rows.map((s) => ({
+            id: s.id,
+            name: s.studentName || "Student",
+            company: s.company,
+            role: s.role,
+            pkg: `${s.packageLpa} LPA`,
+            quote: s.text
+          }));
+        }
+      } catch (_) {}
+    }
+
+    async function loadMyApplicationsFromDB() {
+      try {
+        const res = await fetch(`${API_BASE}/applications`, { credentials: "include" });
+        if (!res.ok) return;
+        const rows = await res.json();
+        appliedDriveIds = rows.map((r) => Number(r.driveId));
+      } catch (_) {}
+    }
+
+    async function loadAdminCandidatesFromDB() {
+      try {
+        const res = await fetch(`${API_BASE}/applications?scope=all`, { credentials: "include" });
+        if (!res.ok) return;
+        const rows = await res.json();
+        ADMIN_CANDIDATES = rows.map((r) => ({
+          id: r.applicationId,
+          student: r.studentName,
+          dept: r.dept,
+          cgpa: Number(r.cgpa || 0),
+          drive: `${r.company} — ${r.role}`,
+          status: r.status
+        }));
+      } catch (_) {}
+    }
+
+    // ---------- CHARTS ----------
+    function renderHomePlacementChart() {
+      const ctx = document.getElementById("homePlacementChart");
+      if (!ctx || typeof Chart === "undefined") return;
+      if (homeChartInstance) homeChartInstance.destroy();
+      homeChartInstance = new Chart(ctx, {
+        type: "bar",
+        data: {
+          labels: ["CSE", "ECE", "EEE", "MECH", "CIVIL"],
+          datasets: [
+            { label: "2024", data: [62, 41, 24, 18, 12], backgroundColor: "#94a3b8", borderRadius: 6 },
+            { label: "2025", data: [74, 49, 30, 22, 16], backgroundColor: "#0ea5e9", borderRadius: 6 },
+            { label: "2026", data: [88, 56, 36, 27, 19], backgroundColor: "#0b2545", borderRadius: 6 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: "top" } },
+          scales: { y: { beginAtZero: true, title: { display: true, text: "Students Placed" } } }
+        }
+      });
+    }
+
+    function renderStudentPerfChart() {
+      const ctx = document.getElementById("studentPerfChart");
+      if (!ctx || typeof Chart === "undefined" || !currentUser) return;
+      if (studentChartInstance) studentChartInstance.destroy();
+
+      const cgpaScore = Math.min(100, Math.round((Number(currentUser.cgpa || 0) / 10) * 100));
+      const appsScore = Math.min(100, appliedDriveIds.length * 35);
+      const resumeScore = document.getElementById("resumeInput")?.files?.[0] ? 100 : 30;
+      const dept = String(currentUser.department || "CSE").toUpperCase();
+      const eligCount = OPEN_DRIVES.filter(
+        (d) => Number(currentUser.cgpa || 0) >= Number(d.minCgpa || 0) && d.branches.includes(dept)
+      ).length;
+      const eligScore = OPEN_DRIVES.length ? Math.round((eligCount / OPEN_DRIVES.length) * 100) : 0;
+
+      studentChartInstance = new Chart(ctx, {
+        type: "bar",
+        data: {
+          labels: ["CGPA %", "Drive Eligibility %", "Resume Ready %", "Applications %"],
+          datasets: [{
+            label: "Your Score (%)",
+            data: [cgpaScore, eligScore, resumeScore, appsScore],
+            backgroundColor: ["#0b2545", "#10b981", "#0ea5e9", "#f59e0b"],
+            borderRadius: 8
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: { y: { beginAtZero: true, max: 100 } },
+          plugins: { legend: { display: false } }
+        }
+      });
+    }
+
+    function renderAdminCharts() {
+      if (typeof Chart === "undefined") return;
+      const selected = ADMIN_CANDIDATES.filter((c) => c.status === "SELECTED").length;
+      const shortlisted = ADMIN_CANDIDATES.filter((c) => c.status === "SHORTLISTED").length;
+      const applied = ADMIN_CANDIDATES.filter((c) => c.status === "APPLIED").length;
+      const rejected = ADMIN_CANDIDATES.filter((c) => c.status === "REJECTED").length;
+
+      const pieCtx = document.getElementById("adminStatusPieChart");
+      if (pieCtx) {
+        if (adminPieInstance) adminPieInstance.destroy();
+        adminPieInstance = new Chart(pieCtx, {
+          type: "doughnut",
+          data: {
+            labels: ["Selected", "Shortlisted", "Applied", "Rejected"],
+            datasets: [{ data: [selected, shortlisted, applied, rejected], backgroundColor: ["#10b981", "#0ea5e9", "#f59e0b", "#f43f5e"] }]
+          },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "bottom" } } }
+        });
+      }
+
+      const barCtx = document.getElementById("adminBranchBarChart");
+      if (barCtx) {
+        if (adminBarInstance) adminBarInstance.destroy();
+        const branches = ["CSE", "ECE", "EEE", "MECH"];
+        adminBarInstance = new Chart(barCtx, {
+          type: "bar",
+          data: {
+            labels: branches,
+            datasets: [
+              { label: "Applications", data: branches.map((b) => ADMIN_CANDIDATES.filter((c) => c.dept === b).length), backgroundColor: "#0ea5e9", borderRadius: 6 },
+              { label: "Selected", data: branches.map((b) => ADMIN_CANDIDATES.filter((c) => c.dept === b && c.status === "SELECTED").length), backgroundColor: "#10b981", borderRadius: 6 }
+            ]
+          },
+          options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } }
+        });
+      }
+    }
+
+    // ---------- RENDERERS ----------
     function renderPublicStories() {
-      document.getElementById("publicStoriesGrid").innerHTML = SUCCESS_STORIES.map((s) => `
-        <div class="col-md-4">
-          <div class="portal-card p-4 h-100">
-            <div class="d-flex justify-content-between align-items-start mb-2">
-              <div><div class="fw-bold" style="color: var(--navy);">${s.name}</div><div class="small text-secondary">${s.role} at <strong>${s.company}</strong></div></div>
-              <span class="badge bg-success-subtle text-success border border-success-subtle">${s.pkg}</span>
-            </div>
-            <p class="small text-secondary mb-0 mt-2">&ldquo;${s.quote}&rdquo;</p>
-          </div>
-        </div>`).join("");
+      const grid = document.getElementById("publicStoriesGrid");
+      if (!grid) return;
+      grid.innerHTML = SUCCESS_STORIES.length === 0
+        ? `<div class="col-12 text-secondary small">No approved stories yet.</div>`
+        : SUCCESS_STORIES.map((s) => `
+            <div class="col-md-4">
+              <div class="portal-card p-4 h-100">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                  <div><div class="fw-bold" style="color: var(--navy);">${s.name}</div><div class="small text-secondary">${s.role} at <strong>${s.company}</strong></div></div>
+                  <span class="badge bg-success-subtle text-success border border-success-subtle">${s.pkg}</span>
+                </div>
+                <p class="small text-secondary mb-0 mt-2">&ldquo;${s.quote}&rdquo;</p>
+              </div>
+            </div>`).join("");
     }
 
     function renderStudentDashboard() {
@@ -957,7 +832,7 @@
 
       document.getElementById("drivesList").innerHTML = OPEN_DRIVES.map((d) => {
         const eligible = cgpa >= d.minCgpa && d.branches.includes(dept.toUpperCase());
-        const applied = appliedDriveIds.includes(d.id);
+        const applied = appliedDriveIds.includes(Number(d.id));
         return `
           <div class="border rounded-3 p-3">
             <div class="d-flex justify-content-between align-items-start gap-2">
@@ -971,9 +846,12 @@
       document.getElementById("applicationsList").innerHTML = appliedDriveIds.length === 0
         ? "You have not applied to any drives yet."
         : appliedDriveIds.map((id) => {
-            const d = OPEN_DRIVES.find((x) => x.id === id);
-            return `<div class="border rounded p-2 mb-2 d-flex justify-content-between"><span><strong>${d.company}</strong> — ${d.role}</span><span class="badge bg-info-subtle text-primary">Applied</span></div>`;
+            const d = OPEN_DRIVES.find((x) => Number(x.id) === Number(id));
+            const label = d ? `<strong>${d.company}</strong> — ${d.role}` : `Drive #${id}`;
+            return `<div class="border rounded p-2 mb-2 d-flex justify-content-between"><span>${label}</span><span class="badge bg-info-subtle text-primary">APPLIED</span></div>`;
           }).join("");
+
+      renderStudentPerfChart();
     }
 
     function renderAdminDashboard() {
@@ -998,12 +876,14 @@
         </tr>`).join("");
 
       document.getElementById("pendingStoriesList").innerHTML = PENDING_STORIES.length === 0
-        ? `<div class="text-secondary small">No pending stories.</div>`
+        ? `<div class="text-secondary small">No pending stories for approval.</div>`
         : PENDING_STORIES.map((s) => `
             <div class="border rounded-3 p-3 d-flex justify-content-between align-items-center gap-2">
               <div><div class="fw-semibold small">${s.name} — ${s.company} (${s.pkg})</div><div class="text-secondary small">${s.quote}</div></div>
               <button class="btn btn-sm btn-success" onclick="approveStory(${s.id})">Approve</button>
             </div>`).join("");
+
+      renderAdminCharts();
     }
 
     function renderFacultyDashboard() {
@@ -1021,12 +901,65 @@
         <tr><td class="fw-semibold">${d.company}</td><td>${d.role}</td><td>${d.pkg}</td><td>${d.minCgpa.toFixed(2)}</td><td>${d.branches.join(", ")}</td><td>${d.deadline}</td></tr>`).join("");
     }
 
-    function applyDrive(id) {
-      if (!appliedDriveIds.includes(id)) {
-        appliedDriveIds.push(id);
-        showBanner("Application recorded.", "success");
-        renderStudentDashboard();
-      }
+    // ---------- DB WRITE ACTIONS ----------
+    async function applyDrive(driveId) {
+      const res = await fetch(`${API_BASE}/applications`, {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({ driveId: String(driveId) }).toString()
+      });
+      if (!res.ok) return showBanner("Failed to save application in database.", "danger");
+      await loadMyApplicationsFromDB();
+      renderStudentDashboard();
+      showBanner("Application saved in MySQL database.", "success");
+    }
+
+    async function updateCandidateStatus(applicationId, status) {
+      const res = await fetch(`${API_BASE}/applications`, {
+        method: "PUT",
+        credentials: "include",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({ applicationId: String(applicationId), status }).toString()
+      });
+      if (!res.ok) return showBanner("Failed to update status in database.", "danger");
+      await loadAdminCandidatesFromDB();
+      renderAdminDashboard();
+      showBanner("Candidate status updated in database.", "success");
+    }
+
+    async function handleStorySubmit(e) {
+      e.preventDefault();
+      const company = document.getElementById("storyCompany").value.trim();
+      const role = document.getElementById("storyRole").value.trim();
+      const packageLpa = document.getElementById("storyPkg").value.trim();
+      const text = document.getElementById("storyText").value.trim();
+
+      const res = await fetch(`${API_BASE}/stories`, {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({ company, role, packageLpa, text }).toString()
+      });
+      if (!res.ok) return showBanner("Failed to save story in database.", "danger");
+
+      e.target.reset();
+      await loadStoriesFromDB();
+      showBanner("Story saved in database for Admin approval.", "success");
+    }
+
+    async function approveStory(storyId) {
+      const res = await fetch(`${API_BASE}/stories`, {
+        method: "PUT",
+        credentials: "include",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({ storyId: String(storyId) }).toString()
+      });
+      if (!res.ok) return showBanner("Failed to approve story in database.", "danger");
+
+      await loadStoriesFromDB();
+      renderAdminDashboard();
+      showBanner("Story approved and published from database.", "success");
     }
 
     function handleCreateDrive(e) {
@@ -1041,27 +974,8 @@
         deadline: "2027-04-30"
       });
       e.target.reset();
-      showBanner("New drive published.", "success");
       renderAdminDashboard();
-    }
-
-    function updateCandidateStatus(id, status) {
-      const item = ADMIN_CANDIDATES.find((c) => c.id === id);
-      if (item) {
-        item.status = status;
-        renderAdminDashboard();
-      }
-    }
-
-    function approveStory(id) {
-      const idx = PENDING_STORIES.findIndex((s) => s.id === id);
-      if (idx !== -1) {
-        const [approved] = PENDING_STORIES.splice(idx, 1);
-        SUCCESS_STORIES.unshift(approved);
-        renderPublicStories();
-        renderAdminDashboard();
-        showBanner("Story published on Home page.", "success");
-      }
+      showBanner("New drive published.", "success");
     }
 
     async function handleLogin(e) {
@@ -1077,6 +991,7 @@
       try {
         const res = await fetch(`${BACKEND_BASE}/auth`, {
           method: "POST",
+          credentials: "include",
           headers: { "Content-Type": "application/x-www-form-urlencoded" },
           body: new URLSearchParams({ action: "login", email, password }).toString()
         });
@@ -1092,10 +1007,9 @@
           cgpa: data.cgpa,
           placed: Boolean(data.placed)
         };
-        appliedDriveIds = [];
         updateNavForUser();
         showBanner(`Signed in as ${currentUser.fullName} (${currentUser.role}).`, "success");
-        openRoleDashboard();
+        await openRoleDashboard();
       } catch {
         showBanner("Could not reach backend at localhost:8080.", "danger");
       } finally {
@@ -1124,6 +1038,7 @@
       try {
         const res = await fetch(`${BACKEND_BASE}/auth`, {
           method: "POST",
+          credentials: "include",
           headers: { "Content-Type": "application/x-www-form-urlencoded" },
           body: new URLSearchParams({
             action: "register", role, fullName, email, password, department, cgpa, skills, staffCode
@@ -1157,20 +1072,7 @@
       const el = document.getElementById("resumeStatusText");
       el.textContent = f ? `Selected: ${f.name}` : "Not uploaded";
       el.className = f ? "text-success mt-1" : "text-muted mt-1";
-    }
-
-    function handleStorySubmit(e) {
-      e.preventDefault();
-      PENDING_STORIES.unshift({
-        id: Date.now(),
-        name: currentUser ? currentUser.fullName : "Student",
-        company: document.getElementById("storyCompany").value.trim(),
-        role: document.getElementById("storyRole").value.trim(),
-        pkg: `${document.getElementById("storyPkg").value} LPA`,
-        quote: document.getElementById("storyText").value.trim()
-      });
-      showBanner("Story sent to Admin for approval.", "success");
-      e.target.reset();
+      renderStudentPerfChart();
     }
 
     function handleContactSubmit(e) {
@@ -1179,248 +1081,10 @@
       e.target.reset();
     }
 
-    renderPublicStories();
     setRegisterRole("STUDENT");
     updateNavForUser();
+    renderHomePlacementChart();
+    loadStoriesFromDB();
   </script>
-  <script>
-  (function () {
-    const STORIES_KEY = "spp_stories_state_v1";
-
-    function loadStories() {
-      try {
-        const raw = localStorage.getItem(STORIES_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (Array.isArray(parsed)) return parsed;
-        }
-      } catch (_) {}
-      return Array.isArray(window.STORIES) ? window.STORIES : [];
-    }
-
-    function saveStories(list) {
-      try {
-        localStorage.setItem(STORIES_KEY, JSON.stringify(list));
-      } catch (_) {}
-    }
-
-    window.STORIES = loadStories();
-
-    // Override / wrap handleApproveStory so approval persists across refresh & login
-    const prevApprove = window.handleApproveStory;
-    window.handleApproveStory = function (storyId) {
-      const list = loadStories();
-      const updated = list.map((s, idx) => {
-        const id = s && s.id !== undefined ? s.id : idx;
-        if (String(id) === String(storyId)) {
-          return Object.assign({}, s, { status: "APPROVED", approved: true });
-        }
-        return s;
-      });
-      window.STORIES = updated;
-      saveStories(updated);
-
-      if (typeof prevApprove === "function") {
-        try { prevApprove(storyId); } catch (_) {}
-      }
-      if (typeof renderPublicStories === "function") renderPublicStories();
-      if (typeof renderAdminDashboard === "function") renderAdminDashboard();
-    };
-
-    // Keep Admin pending stories list filtered to only unapproved stories
-    const prevRenderAdmin = window.renderAdminDashboard;
-    if (typeof prevRenderAdmin === "function") {
-      window.renderAdminDashboard = function () {
-        prevRenderAdmin();
-        const container = document.getElementById("pendingStoriesList");
-        if (!container) return;
-
-        const stories = loadStories();
-        window.STORIES = stories;
-        const pending = stories.filter(
-          (s) => !s.approved && String(s.status || "").toUpperCase() !== "APPROVED"
-        );
-
-        const kpiEl = document.getElementById("adminKpiStories");
-        if (kpiEl) kpiEl.textContent = String(pending.length);
-
-        if (pending.length === 0) {
-          container.innerHTML = '<div class="small text-secondary">No pending stories for approval.</div>';
-          return;
-        }
-
-        container.innerHTML = pending
-          .map((s, idx) => {
-            const id = s && s.id !== undefined ? s.id : idx;
-            const name = s.studentName || s.name || "Student";
-            const company = s.company || "";
-            const role = s.role || "";
-            const pkg = s.packageLpa || s.pkg || "";
-            return `
-              <div class="border rounded p-2 d-flex justify-content-between align-items-center gap-2">
-                <div class="small">
-                  <strong>${name}</strong> — ${company} (${role}${pkg ? ", " + pkg + " LPA" : ""})
-                </div>
-                <button type="button" class="btn btn-success btn-sm" onclick="handleApproveStory('${id}')">
-                  Approve
-                </button>
-              </div>
-            `;
-          })
-          .join("");
-      };
-    }
-  })();
-    <script>
-  (function () {
-    const STORIES_KEY = "spp_stories_state_v1";
-
-    function loadStories() {
-      try {
-        const raw = localStorage.getItem(STORIES_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (Array.isArray(parsed)) return parsed;
-        }
-      } catch (_) {}
-      return Array.isArray(window.STORIES) ? window.STORIES : [];
-    }
-
-    function saveStories(list) {
-      try {
-        localStorage.setItem(STORIES_KEY, JSON.stringify(list));
-      } catch (_) {}
-    }
-
-    // Wrap Student "Submit Success Story" form handler
-    window.handleStorySubmit = function (event) {
-      event.preventDefault();
-
-      const company = (document.getElementById("storyCompany")?.value || "").trim();
-      const role = (document.getElementById("storyRole")?.value || "").trim();
-      const pkg = (document.getElementById("storyPkg")?.value || "").trim();
-      const text = (document.getElementById("storyText")?.value || "").trim();
-      const studentName =
-        (typeof currentUser !== "undefined" && currentUser && (currentUser.fullName || currentUser.name)) ||
-        document.getElementById("studentName")?.textContent?.trim() ||
-        "Student";
-
-      if (!company || !role || !pkg || !text) {
-        alert("Please fill all fields.");
-        return;
-      }
-
-      const list = loadStories();
-      const newStory = {
-        id: "story_" + Date.now(),
-        studentName: studentName,
-        company: company,
-        role: role,
-        packageLpa: pkg,
-        pkg: pkg,
-        text: text,
-        status: "PENDING",
-        approved: false
-      };
-
-      list.unshift(newStory);
-      window.STORIES = list;
-      saveStories(list);
-
-      event.target.reset();
-      alert("Success story sent for Admin approval!");
-
-      if (typeof renderAdminDashboard === "function") {
-        renderAdminDashboard();
-      }
-    };
-  })();
-</script>
-</script>
-  <script>
-  (function () {
-    const APPS_KEY_PREFIX = "spp_applied_drives_";
-
-    function getCurrentEmailKey() {
-      const email =
-        (typeof currentUser !== "undefined" && currentUser && currentUser.email) ||
-        document.getElementById("studentEmail")?.textContent?.trim() ||
-        "guest";
-      return APPS_KEY_PREFIX + String(email).toLowerCase();
-    }
-
-    function loadAppliedDrives() {
-      try {
-        const raw = localStorage.getItem(getCurrentEmailKey());
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (Array.isArray(parsed)) return parsed;
-        }
-      } catch (_) {}
-      return [];
-    }
-
-    function saveAppliedDrives(ids) {
-      try {
-        localStorage.setItem(getCurrentEmailKey(), JSON.stringify(ids));
-      } catch (_) {}
-    }
-
-    // Wrap apply handler so every application is persisted per student
-    const prevApply = window.applyToDrive || window.handleApplyDrive;
-    function persistAndApply(driveId) {
-      const saved = loadAppliedDrives();
-      const idStr = String(driveId);
-      if (!saved.map(String).includes(idStr)) {
-        saved.push(driveId);
-        saveAppliedDrives(saved);
-      }
-      if (typeof appliedDriveIds !== "undefined" && Array.isArray(appliedDriveIds)) {
-        if (!appliedDriveIds.map(String).includes(idStr)) appliedDriveIds.push(driveId);
-      } else {
-        window.appliedDriveIds = saved;
-      }
-      if (typeof prevApply === "function") {
-        try { prevApply(driveId); } catch (_) {}
-      }
-      if (typeof renderStudentDashboard === "function") renderStudentDashboard();
-      if (typeof renderStudentPerfChart === "function") renderStudentPerfChart();
-    }
-
-    window.applyToDrive = persistAndApply;
-    window.handleApplyDrive = persistAndApply;
-
-    // Restore student's applied drives whenever Student Dashboard renders
-    const prevRenderStudent = window.renderStudentDashboard;
-    if (typeof prevRenderStudent === "function") {
-      window.renderStudentDashboard = function () {
-        const saved = loadAppliedDrives();
-        window.appliedDriveIds = saved;
-        if (typeof appliedDriveIds !== "undefined" && Array.isArray(appliedDriveIds)) {
-          appliedDriveIds.length = 0;
-          saved.forEach((id) => appliedDriveIds.push(id));
-        }
-        prevRenderStudent();
-
-        const kpiApps = document.getElementById("studentKpiApps");
-        if (kpiApps) kpiApps.textContent = String(saved.length);
-
-        const appsList = document.getElementById("applicationsList");
-        const drives = (typeof OPEN_DRIVES !== "undefined" && Array.isArray(OPEN_DRIVES)) ? OPEN_DRIVES : [];
-        if (appsList && saved.length > 0) {
-          appsList.innerHTML = saved
-            .map((id) => {
-              const d = drives.find((x) => String(x.id) === String(id));
-              const label = d ? `${d.company} — ${d.role}` : `Drive #${id}`;
-              return `<div class="d-flex justify-content-between align-items-center border-bottom py-1"><span>${label}</span><span class="badge bg-success-subtle text-success">Applied</span></div>`;
-            })
-            .join("");
-        }
-
-        if (typeof renderStudentPerfChart === "function") renderStudentPerfChart();
-      };
-    }
-  })();
-</script>
 </body>
 </html>
