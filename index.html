@@ -664,20 +664,26 @@
       }
     }
 
-    function openRoleDashboard() {
-      if (!currentUser) return switchView("login");
-      const role = String(currentUser.role || "").trim().toUpperCase();
-      if (role === "ADMIN") {
-        renderAdminDashboard();
-        switchView("admin");
-      } else if (role === "FACULTY") {
-        renderFacultyDashboard();
-        switchView("faculty");
-      } else {
-        renderStudentDashboard();
-        switchView("student");
-      }
-    }
+   function openRoleDashboard() {
+  if (!currentUser) {
+    switchView("login");
+    return;
+  }
+  const role = String(currentUser.role || "").trim().toUpperCase();
+  if (role === "ADMIN") {
+    renderAdminDashboard();
+    switchView("admin");
+  } else if (role === "FACULTY") {
+    renderFacultyDashboard();
+    switchView("faculty");
+  } else if (role === "STUDENT") {
+    renderStudentDashboard();
+    switchView("student");
+  } else {
+    showBanner(`Unknown role "${role}". Please contact Admin.`, "danger");
+    switchView("login");
+  }
+}
 
     function renderPublicStories() {
       document.getElementById("publicStoriesGrid").innerHTML = SUCCESS_STORIES.map((s) => `
