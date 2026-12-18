@@ -25,7 +25,7 @@ public class UserDAO {
     }
 
     public User authenticate(String email, String password) {
-        String sql = "SELECT user_id, full_name, email, password_hash, role, department, cgpa, skills, resume_path, placed " +
+        String sql = "SELECT user_id, full_name, email, password_hash, role, department, cgpa, skills, resume_path, is_placed " +
                      "FROM users WHERE LOWER(email) = LOWER(?)";
         try (Connection con = DBConnection.getConnection();
              PreparedStatement ps = con.prepareStatement(sql)) {
@@ -51,7 +51,7 @@ public class UserDAO {
 
     public String registerUser(User user) {
         String role = normalizeRole(user.getRole());
-        String sql = "INSERT INTO users (full_name, email, password_hash, role, department, cgpa, skills, placed) " +
+        String sql = "INSERT INTO users (full_name, email, password_hash, role, department, cgpa, skills, is_placed) " +
                      "VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
         try (Connection con = DBConnection.getConnection();
              PreparedStatement ps = con.prepareStatement(sql)) {
@@ -98,7 +98,7 @@ public class UserDAO {
 
     public List<User> getAllStudents() {
         List<User> list = new ArrayList<>();
-        String sql = "SELECT user_id, full_name, email, role, department, cgpa, skills, resume_path, placed " +
+        String sql = "SELECT user_id, full_name, email, role, department, cgpa, skills, resume_path, is_placed " +
                      "FROM users WHERE UPPER(role) = 'STUDENT' ORDER BY user_id DESC";
         try (Connection con = DBConnection.getConnection();
              PreparedStatement ps = con.prepareStatement(sql);
@@ -115,7 +115,7 @@ public class UserDAO {
     public Map<String, int[]> getDepartmentPlacementStats() {
         Map<String, int[]> stats = new LinkedHashMap<>();
         String sql = "SELECT department, COUNT(*) AS total, " +
-                     "SUM(CASE WHEN placed = 1 THEN 1 ELSE 0 END) AS placed_count " +
+                     "SUM(CASE WHEN is_placed = 1 THEN 1 ELSE 0 END) AS placed_count " +
                      "FROM users WHERE UPPER(role) = 'STUDENT' GROUP BY department ORDER BY department";
         try (Connection con = DBConnection.getConnection();
              PreparedStatement ps = con.prepareStatement(sql);
@@ -142,7 +142,7 @@ public class UserDAO {
         user.setCgpa(rs.getDouble("cgpa"));
         user.setSkills(rs.getString("skills"));
         user.setResumePath(rs.getString("resume_path"));
-        user.setPlaced(rs.getBoolean("placed"));
+        user.setPlaced(rs.getBoolean("is_placed"));
         return user;
     }
 }
