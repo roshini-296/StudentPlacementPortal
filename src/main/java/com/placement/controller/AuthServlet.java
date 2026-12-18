@@ -59,9 +59,10 @@ public class AuthServlet extends HttpServlet {
             return;
         }
 
-        String role = normalizeRole(user.getRole());
+        String role = UserDAO.normalizeRole(user.getRole());
         HttpSession session = req.getSession(true);
         session.setAttribute("user", user);
+        session.setAttribute("role", role);
 
         String json = String.format(
                 "{\"ok\":true,\"userId\":%d,\"fullName\":\"%s\",\"email\":\"%s\",\"role\":\"%s\",\"department\":\"%s\",\"cgpa\":%.2f,\"placed\":%s}",
@@ -80,7 +81,7 @@ public class AuthServlet extends HttpServlet {
         String fullName = trimOrEmpty(req.getParameter("fullName"));
         String email = trimOrEmpty(req.getParameter("email"));
         String password = req.getParameter("password");
-        String role = normalizeRole(req.getParameter("role"));
+        String role = UserDAO.normalizeRole(req.getParameter("role"));
         String staffCode = trimOrEmpty(req.getParameter("staffCode"));
         String department = trimOrEmpty(req.getParameter("department"));
         String skills = trimOrEmpty(req.getParameter("skills"));
@@ -138,15 +139,6 @@ public class AuthServlet extends HttpServlet {
         writeJson(resp, HttpServletResponse.SC_CREATED,
                 String.format("{\"ok\":true,\"role\":\"%s\",\"message\":\"%s account created successfully.\"}",
                         escapeJson(role), escapeJson(role)));
-    }
-
-    private String normalizeRole(String role) {
-        if (role == null) return "STUDENT";
-        String upper = role.trim().toUpperCase();
-        if ("ADMIN".equals(upper) || "FACULTY".equals(upper) || "STUDENT".equals(upper)) {
-            return upper;
-        }
-        return "STUDENT";
     }
 
     private String trimOrEmpty(String value) {
