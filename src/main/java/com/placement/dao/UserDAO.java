@@ -11,6 +11,15 @@ import java.sql.SQLException;
 
 public class UserDAO {
 
+    public static String normalizeRole(String role) {
+        if (role == null) return "STUDENT";
+        String r = role.trim().toUpperCase();
+        if ("ADMIN".equals(r) || "FACULTY".equals(r) || "STUDENT".equals(r)) {
+            return r;
+        }
+        return "STUDENT";
+    }
+
     public User authenticate(String email, String password) {
         String sql = "SELECT user_id, full_name, email, password_hash, role, department, cgpa, skills, resume_path, placed " +
                      "FROM users WHERE LOWER(email) = LOWER(?)";
@@ -41,11 +50,6 @@ public class UserDAO {
         return null;
     }
 
-    public String registerStudent(User user) {
-        user.setRole("STUDENT");
-        return registerUser(user);
-    }
-
     public String registerUser(User user) {
         String role = normalizeRole(user.getRole());
         String sql = "INSERT INTO users (full_name, email, password_hash, role, department, cgpa, skills, placed) " +
@@ -56,7 +60,7 @@ public class UserDAO {
             ps.setString(2, user.getEmail().trim().toLowerCase());
             ps.setString(3, PasswordUtil.hashPassword(user.getPasswordHash()));
             ps.setString(4, role);
-            ps.setString(5, user.getDepartment() == null || user.getDepartment().isBlank()
+            ps.setString(5, (user.getDepartment() == null || user.getDepartment().isBlank())
                     ? ("STUDENT".equals(role) ? "CSE" : "T&P Cell")
                     : user.getDepartment().trim());
             ps.setDouble(6, "STUDENT".equals(role) ? user.getCgpa() : 0.0);
@@ -70,14 +74,5 @@ public class UserDAO {
             }
             return "DB_ERROR";
         }
-    }
-
-    private String normalizeRole(String role) {
-        if (role == null) return "STUDENT";
-        String upper = role.trim().toUpperCase();
-        if ("ADMIN".equals(upper) || "FACULTY".equals(upper) || "STUDENT".equals(upper)) {
-            return upper;
-        }
-        return "STUDENT";
     }
 }
