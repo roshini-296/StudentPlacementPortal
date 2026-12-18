@@ -1271,6 +1271,71 @@
       };
     }
   })();
+    <script>
+  (function () {
+    const STORIES_KEY = "spp_stories_state_v1";
+
+    function loadStories() {
+      try {
+        const raw = localStorage.getItem(STORIES_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) return parsed;
+        }
+      } catch (_) {}
+      return Array.isArray(window.STORIES) ? window.STORIES : [];
+    }
+
+    function saveStories(list) {
+      try {
+        localStorage.setItem(STORIES_KEY, JSON.stringify(list));
+      } catch (_) {}
+    }
+
+    // Wrap Student "Submit Success Story" form handler
+    window.handleStorySubmit = function (event) {
+      event.preventDefault();
+
+      const company = (document.getElementById("storyCompany")?.value || "").trim();
+      const role = (document.getElementById("storyRole")?.value || "").trim();
+      const pkg = (document.getElementById("storyPkg")?.value || "").trim();
+      const text = (document.getElementById("storyText")?.value || "").trim();
+      const studentName =
+        (typeof currentUser !== "undefined" && currentUser && (currentUser.fullName || currentUser.name)) ||
+        document.getElementById("studentName")?.textContent?.trim() ||
+        "Student";
+
+      if (!company || !role || !pkg || !text) {
+        alert("Please fill all fields.");
+        return;
+      }
+
+      const list = loadStories();
+      const newStory = {
+        id: "story_" + Date.now(),
+        studentName: studentName,
+        company: company,
+        role: role,
+        packageLpa: pkg,
+        pkg: pkg,
+        text: text,
+        status: "PENDING",
+        approved: false
+      };
+
+      list.unshift(newStory);
+      window.STORIES = list;
+      saveStories(list);
+
+      event.target.reset();
+      alert("Success story sent for Admin approval!");
+
+      if (typeof renderAdminDashboard === "function") {
+        renderAdminDashboard();
+      }
+    };
+  })();
+</script>
 </script>
 </body>
 </html>
