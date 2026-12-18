@@ -169,6 +169,199 @@
     #statusBanner { position: sticky; top: 10px; z-index: 1020; }
   </style>
 </head>
+  <script>
+  (function () {
+    const SPP_STORIES_KEY = "spp_stories_state_v1";
+    let homeChartInstance = null;
+    let studentChartInstance = null;
+    let adminPieInstance = null;
+    let adminBarInstance = null;
+
+    function getPersistedStories(fallback = []) {
+      try {
+        const raw = localStorage.getItem(SPP_STORIES_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) return parsed;
+        }
+      } catch (_) {}
+      return Array.isArray(fallback) ? fallback : [];
+    }
+
+    function setPersistedStories(list) {
+      try {
+        localStorage.setItem(SPP_STORIES_KEY, JSON.stringify(list));
+      } catch (_) {}
+    }
+
+    window.syncStoriesState = function (defaultStories) {
+      const current = getPersistedStories(defaultStories);
+      window.STORIES = current;
+      return current;
+    };
+
+    window.approveStoryById = function (storyId) {
+      const list = getPersistedStories(window.STORIES || []);
+      const updated = list.map((s, idx) => {
+        const id = s && s.id !== undefined ? s.id : idx;
+        return String(id) === String(storyId)
+          ? Object.assign({}, s, { status: "APPROVED", approved: true })
+          : s;
+      });
+      window.STORIES = updated;
+      setPersistedStories(updated);
+      if (typeof renderPublicStories === "function") renderPublicStories();
+      if (typeof renderAdminDashboard === "function") renderAdminDashboard();
+    };
+
+    function getCandidatesSafe() {
+      if (Array.isArray(window.ADMIN_CANDIDATES)) return window.ADMIN_CANDIDATES;
+      if (typeof ADMIN_CANDIDATES !== "undefined" && Array.isArray(ADMIN_CANDIDATES)) return ADMIN_CANDIDATES;
+      return [];
+    }
+
+    function getDrivesSafe() {
+      if (Array.isArray(window.OPEN_DRIVES)) return window.OPEN_DRIVES;
+      if (typeof OPEN_DRIVES !== "undefined" && Array.isArray(OPEN_DRIVES)) return OPEN_DRIVES;
+      return [];
+    }
+
+    function getAppliedIdsSafe() {
+      if (Array.isArray(window.appliedDriveIds)) return window.appliedDriveIds;
+      if (typeof appliedDriveIds !== "undefined" && Array.isArray(appliedDriveIds)) return appliedDriveIds;
+      return [];
+    }
+
+    window.renderHomePlacementChart = function () {
+      const ctx = document.getElementById("homePlacementChart");
+      if (!ctx || typeof Chart === "undefined") return;
+      if (homeChartInstance) homeChartInstance.destroy();
+
+      homeChartInstance = new Chart(ctx, {
+        type: "bar",
+        data: {
+          labels: ["CSE", "ECE", "EEE", "MECH", "CIVIL"],
+          datasets: [
+            { label: "2024", data: [62, 41, 24, 18, 12], backgroundColor: "#94a3b8", borderRadius: 6 },
+            { label: "2025", data: [74, 49, 30, 22, 16], backgroundColor: "#0ea5e9", borderRadius: 6 },
+            { label: "2026", data: [88, 56, 36, 27, 19], backgroundColor: "#0b2545", borderRadius: 6 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: "top" } },
+          scales: { y: { beginAtZero: true, title: { display: true, text: "Students Placed" } } }
+        }
+      });
+    };
+
+    window.renderStudentPerfChart = function () {
+      const ctx = document.getElementById("studentPerfChart");
+      if (!ctx || typeof Chart === "undefined") return;
+      if (studentChartInstance) studentChartInstance.destroy();
+
+      const user = (typeof currentUser !== "undefined" && currentUser) ? currentUser : { cgpa: 0, department: "CSE" };
+      const appliedIds = getAppliedIdsSafe();
+      const drives = getDrivesSafe();
+
+      const cgpaScore = Math.min(100, Math.round((Number(user.cgpa || 0) / 10) * 100));
+      const appsScore = Math.min(100, appliedIds.length * 35);
+      const resumeFile = document.getElementById("resumeInput")?.files?.[0];
+      const resumeScore = resumeFile ? 100 : 30;
+      const dept = String(user.department || "CSE").toUpperCase();
+      const eligCount = drives.filter(
+        (d) => Number(user.cgpa || 0) >= Number(d.minCgpa || 0) && (!d.branches || d.branches.includes(dept))
+      ).length;
+      const eligScore = drives.length ? Math.round((eligCount / drives.length) * 100) : 0;
+
+      studentChartInstance = new Chart(ctx, {
+        type: "bar",
+        data: {
+          labels: ["CGPA %", "Drive Eligibility %", "Resume Ready %", "Applications %"],
+          datasets: [{
+            label: "Your Score (%)",
+            data: [cgpaScore, eligScore, resumeScore, appsScore],
+            backgroundColor: ["#0b2545", "#10b981", "#0ea5e9", "#f59e0b"],
+            borderRadius: 8
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: { y: { beginAtZero: true, max: 100 } },
+          plugins: { legend: { display: false } }
+        }
+      });
+    };
+
+    window.renderAdminCharts = function () {
+      if (typeof Chart === "undefined") return;
+      const candidates = getCandidatesSafe();
+
+      const selected = candidates.filter((c) => c.status === "SELECTED").length;
+      const shortlisted = candidates.filter((c) => c.status === "SHORTLISTED").length;
+      const applied = candidates.filter((c) => c.status === "APPLIED").length;
+      const behind = candidates.filter((c) => c.status === "REJECTED").length;
+
+      const pieCtx = document.getElementById("adminStatusPieChart");
+      if (pieCtx) {
+        if (adminPieInstance) adminPieInstance.destroy();
+        adminPieInstance = new Chart(pieCtx, {
+          type: "doughnut",
+          data: {
+            labels: ["Placed (Selected)", "Shortlisted", "Applied", "Behind / Rejected"],
+            datasets: [{
+              data: [selected, shortlisted, applied, behind],
+              backgroundColor: ["#10b981", "#0ea5e9", "#f59e0b", "#f43f5e"]
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { position: "bottom" } }
+          }
+        });
+      }
+
+      const barCtx = document.getElementById("adminBranchBarChart");
+      if (barCtx) {
+        if (adminBarInstance) adminBarInstance.destroy();
+        const branches = ["CSE", "ECE", "EEE", "MECH"];
+        const totalByBranch = branches.map((b) => candidates.filter((c) => c.dept === b).length);
+        const placedByBranch = branches.map((b) => candidates.filter((c) => c.dept === b && c.status === "SELECTED").length);
+
+        adminBarInstance = new Chart(barCtx, {
+          type: "bar",
+          data: {
+            labels: branches,
+            datasets: [
+              { label: "Applied / Active", data: totalByBranch, backgroundColor: "#0ea5e9", borderRadius: 6 },
+              { label: "Placed", data: placedByBranch, backgroundColor: "#10b981", borderRadius: 6 }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } }
+          }
+        });
+      }
+    };
+
+    function bootCharts() {
+      try { window.renderHomePlacementChart(); } catch (e) { console.error(e); }
+      try { window.renderStudentPerfChart(); } catch (e) { console.error(e); }
+      try { window.renderAdminCharts(); } catch (e) { console.error(e); }
+    }
+
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", bootCharts);
+    } else {
+      bootCharts();
+    }
+  })();
+</script>
 <body>
 
   <!-- NAVBAR -->
