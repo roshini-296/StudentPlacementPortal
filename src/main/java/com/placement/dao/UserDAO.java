@@ -25,7 +25,7 @@ public class UserDAO {
                         user.setUserId(rs.getInt("user_id"));
                         user.setFullName(rs.getString("full_name"));
                         user.setEmail(rs.getString("email"));
-                        user.setRole(rs.getString("role"));
+                        user.setRole(normalizeRole(rs.getString("role")));
                         user.setDepartment(rs.getString("department"));
                         user.setCgpa(rs.getDouble("cgpa"));
                         user.setSkills(rs.getString("skills"));
@@ -56,7 +56,9 @@ public class UserDAO {
             ps.setString(2, user.getEmail().trim().toLowerCase());
             ps.setString(3, PasswordUtil.hashPassword(user.getPasswordHash()));
             ps.setString(4, role);
-            ps.setString(5, user.getDepartment() == null || user.getDepartment().isBlank() ? "T&P Cell" : user.getDepartment().trim());
+            ps.setString(5, user.getDepartment() == null || user.getDepartment().isBlank()
+                    ? ("STUDENT".equals(role) ? "CSE" : "T&P Cell")
+                    : user.getDepartment().trim());
             ps.setDouble(6, "STUDENT".equals(role) ? user.getCgpa() : 0.0);
             ps.setString(7, user.getSkills() == null ? "" : user.getSkills().trim());
             ps.setBoolean(8, false);
