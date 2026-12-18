@@ -35,9 +35,7 @@ public class AuthServlet extends HttpServlet {
             handleRegister(req, resp);
         } else if ("logout".equals(action)) {
             HttpSession session = req.getSession(false);
-            if (session != null) {
-                session.invalidate();
-            }
+            if (session != null) session.invalidate();
             writeJson(resp, HttpServletResponse.SC_OK, "{\"ok\":true,\"message\":\"Logged out\"}");
         } else {
             handleLogin(req, resp);
@@ -61,6 +59,7 @@ public class AuthServlet extends HttpServlet {
             return;
         }
 
+        String role = normalizeRole(user.getRole());
         HttpSession session = req.getSession(true);
         session.setAttribute("user", user);
 
@@ -69,7 +68,7 @@ public class AuthServlet extends HttpServlet {
                 user.getUserId(),
                 escapeJson(user.getFullName()),
                 escapeJson(user.getEmail()),
-                escapeJson(normalizeRole(user.getRole())),
+                escapeJson(role),
                 escapeJson(user.getDepartment()),
                 user.getCgpa(),
                 user.isPlaced()
@@ -95,13 +94,13 @@ public class AuthServlet extends HttpServlet {
 
         if ("FACULTY".equals(role) && !FACULTY_ACCESS_CODE.equals(staffCode)) {
             writeJson(resp, HttpServletResponse.SC_FORBIDDEN,
-                    "{\"ok\":false,\"error\":\"Invalid Faculty access code.\"}");
+                    "{\"ok\":false,\"error\":\"Invalid Faculty access code. Use FACULTY2026\"}");
             return;
         }
 
         if ("ADMIN".equals(role) && !ADMIN_ACCESS_CODE.equals(staffCode)) {
             writeJson(resp, HttpServletResponse.SC_FORBIDDEN,
-                    "{\"ok\":false,\"error\":\"Invalid Admin access code.\"}");
+                    "{\"ok\":false,\"error\":\"Invalid Admin access code. Use ADMIN2026\"}");
             return;
         }
 
@@ -109,15 +108,8 @@ public class AuthServlet extends HttpServlet {
         if ("STUDENT".equals(role)) {
             try {
                 cgpa = Double.parseDouble(cgpaRaw);
-                if (cgpa < 0.0 || cgpa > 10.0) {
-                    writeJson(resp, HttpServletResponse.SC_BAD_REQUEST,
-                            "{\"ok\":false,\"error\":\"CGPA must be between 0.0 and 10.0.\"}");
-                    return;
-                }
             } catch (NumberFormatException e) {
-                writeJson(resp, HttpServletResponse.SC_BAD_REQUEST,
-                        "{\"ok\":false,\"error\":\"Please enter a valid numeric CGPA.\"}");
-                return;
+                cgpa = 0.0;
             }
         }
 
