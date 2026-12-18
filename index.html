@@ -442,6 +442,7 @@
     </section>
 
     <!-- ==================== STUDENT DASHBOARD ==================== -->
+    <!-- ==================== STUDENT DASHBOARD ==================== -->
     <section id="view-student" class="d-none py-4">
       <div class="container">
         <div class="dash-shell">
@@ -466,6 +467,18 @@
               <div class="col-sm-6 col-xl-3"><div class="kpi-card kpi-amber"><div class="text-secondary small">Applications</div><div class="fs-4 fw-bold" id="studentKpiApps">0</div></div></div>
               <div class="col-sm-6 col-xl-3"><div class="kpi-card kpi-purple"><div class="text-secondary small">Current CGPA</div><div class="fs-4 fw-bold" id="studentKpiCgpa">0.00</div></div></div>
             </div>
+
+            <!-- HERE: Student Performance Graph -->
+            <div class="portal-card p-4 mb-4">
+              <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                <h6 class="fw-bold mb-0" style="color: var(--navy);">My Placement Readiness &amp; Performance</h6>
+                <span class="small text-secondary" id="studentPerfSummary">Updated live</span>
+              </div>
+              <div style="position: relative; height: 240px;">
+                <canvas id="studentPerfChart"></canvas>
+              </div>
+            </div>
+
             <div class="row g-3">
               <div class="col-lg-7"><div class="portal-card p-4"><h6 class="fw-bold mb-3" style="color: var(--navy);">Open Job Drives</h6><div id="drivesList" class="d-flex flex-column gap-3"></div></div></div>
               <div class="col-lg-5 d-flex flex-column gap-3">
