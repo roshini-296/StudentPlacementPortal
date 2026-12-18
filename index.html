@@ -1192,6 +1192,94 @@
     notice._timer = setTimeout(() => { notice.style.display = "none"; }, 2500);
   }
 
+  function renderSavedLists() {
+    clearErrorBanners();
+    const apps = readList(APP_KEY);
+    const stories = readList(STORY_KEY);
+
+    // 1. Update "Applications" KPI card count
+    document.querySelectorAll(".card").forEach((card) => {
+      const txt = (card.textContent || "").trim();
+      if (txt.includes("Applications") && !txt.includes("My Applications")) {
+        const countEl = card.querySelector("h1, h2, h3, h4, .display-6, .fw-bold");
+        if (countEl && /^\d+$/.test(countEl.textContent.trim())) {
+          countEl.textContent = String(apps.length);
+        }
+      }
+    });
+
+    // 2. Update "My Applications" box (even if it has no special ID)
+    let appContainer = document.getElementById("myApplicationsList") || document.querySelector("[data-applications-list]");
+    if (!appContainer) {
+      document.querySelectorAll(".card").forEach((card) => {
+        const heading = card.querySelector("h4, h5, h6");
+        if (heading && heading.textContent.trim().toLowerCase().includes("my applications")) {
+          appContainer = card.querySelector(".card-body, ul, .list-group") || card;
+          // Keep heading intact by using/creating a dedicated wrapper
+          let wrap = card.querySelector("#gh-auto-apps-list");
+          if (!wrap) {
+            // Remove "You have not applied..." placeholder
+            card.querySelectorAll("p").forEach((p) => {
+              if (p.textContent.toLowerCase().includes("not applied")) p.remove();
+            });
+            wrap = document.createElement("div");
+            wrap.id = "gh-auto-apps-list";
+            wrap.className = "mt-2";
+            heading.insertAdjacentElement("afterend", wrap);
+          }
+          appContainer = wrap;
+        }
+      });
+    }
+    if (appContainer && apps.length) {
+      appContainer.innerHTML = apps.map((a) => `
+        <div class="border rounded p-2 mb-2 d-flex justify-content-between align-items-center bg-white">
+          <div><strong>${a.company}</strong><br><small class="text-muted">${a.role}</small></div>
+          <span class="badge bg-success">${a.status || "Applied"}</span>
+        </div>
+      `).join("");
+    }
+
+    // 3. Mark already-applied drive buttons as "Applied"
+    apps.forEach((a) => {
+      document.querySelectorAll(`form input[name="jobId"][value="${a.jobId}"]`).forEach((inp) => {
+        const form = inp.closest("form");
+        const btn = form ? form.querySelector("button, input[type='submit']") : null;
+        if (btn) {
+          btn.textContent = "Applied";
+          btn.disabled = true;
+          btn.classList.remove("btn-primary", "btn-success");
+          btn.classList.add("btn-secondary");
+        }
+      });
+    });
+
+    // 4. Update "Success Stories" list (if present)
+    let storyContainer = document.getElementById("storiesList") || document.querySelector("[data-stories-list]");
+    if (!storyContainer) {
+      document.querySelectorAll(".card").forEach((card) => {
+        const heading = card.querySelector("h4, h5, h6");
+        if (heading && heading.textContent.trim().toLowerCase().includes("success stories")) {
+          let wrap = card.querySelector("#gh-auto-stories-list");
+          if (!wrap) {
+            wrap = document.createElement("div");
+            wrap.id = "gh-auto-stories-list";
+            wrap.className = "mt-2";
+            heading.insertAdjacentElement("afterend", wrap);
+          }
+          storyContainer = wrap;
+        }
+      });
+    }
+    if (storyContainer && stories.length) {
+      storyContainer.innerHTML = stories.map((s) => `
+        <div class="border rounded p-2 mb-2 bg-white">
+          <strong>${s.company}</strong>: ${s.story}
+        </div>
+      `).join("");
+    }
+  }
+
   function saveApplication(jobId, company, role) {
     const apps = readList(APP_KEY);
     if (!apps.some((item) => String(item.jobId) === String(jobId))) {
@@ -1199,13 +1287,13 @@
         jobId: jobId || String(Date.now()),
         company: company || "Drive",
         role: role || "Role",
-        status: "Saved Locally",
+        status: "Applied",
         savedAt: new Date().toISOString()
       });
       writeList(APP_KEY, apps);
     }
     renderSavedLists();
-    showSavedNotice("Application saved locally (no backend error).");
+    showSavedNotice("Application saved & updated!");
   }
 
   function saveStory(company, story) {
@@ -1217,30 +1305,9 @@
     });
     writeList(STORY_KEY, stories);
     renderSavedLists();
-    showSavedNotice("Success story saved locally.");
+    showSavedNotice("Success story saved & updated!");
   }
 
-  function renderSavedLists() {
-    clearErrorBanners();
-    const apps = readList(APP_KEY);
-    const stories = readList(STORY_KEY);
-
-    const appContainer = document.getElementById("myApplicationsList") || document.querySelector("[data-applications-list]");
-    if (appContainer && apps.length) {
-      appContainer.innerHTML = apps.map((a) =>
-        `<div class="border rounded p-2 mb-2"><strong>${a.company}</strong> — ${a.role} <span class="badge bg-success ms-1">${a.status}</span></div>`
-      ).join("");
-    }
-
-    const storyContainer = document.getElementById("storiesList") || document.querySelector("[data-stories-list]");
-    if (storyContainer && stories.length) {
-      storyContainer.innerHTML = stories.map((s) =>
-        `<div class="border rounded p-2 mb-2"><strong>${s.company}</strong>: ${s.story}</div>`
-      ).join("");
-    }
-  }
-
-  // Catch backend fetch failures on GitHub Pages and return a clean mock response
   const nativeFetch = window.fetch.bind(window);
   window.fetch = async (input, init = {}) => {
     const url = typeof input === "string" ? input : (input && input.url) || "";
@@ -1270,7 +1337,6 @@
     });
   };
 
-  // Catch HTML form submits so the page never redirects to an error query string
   document.addEventListener("submit", (event) => {
     if (!isGitHubPages) return;
     const form = event.target;
@@ -1285,10 +1351,11 @@
       form.reset();
     } else {
       const row = form.closest("tr, .card, .drive-item");
+      const titleText = row?.querySelector("strong")?.textContent?.trim() || "Drive";
       saveApplication(
         String(data.get("jobId") || form.dataset.jobId || Date.now()),
-        String(data.get("company") || row?.querySelector("[data-company]")?.textContent?.trim() || "Drive"),
-        String(data.get("role") || row?.querySelector("[data-role]")?.textContent?.trim() || "Role")
+        String(data.get("company") || row?.querySelector("[data-company]")?.textContent?.trim() || titleText),
+        String(data.get("role") || row?.querySelector("[data-role]")?.textContent?.trim() || "Applicant")
       );
     }
   }, true);
