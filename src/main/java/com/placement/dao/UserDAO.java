@@ -3,28 +3,68 @@ package com.placement.dao;
 import com.placement.model.User;
 import com.placement.util.DBConnection;
 import com.placement.util.PasswordUtil;
+
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
 public class UserDAO {
-    // Returns: "OK" on success, "DUPLICATE" if email exists, or "DB_ERROR" on SQL failure
-    public String registerStudent(User user) {
-        String sql = "INSERT INTO users (full_name, email, password_hash, role, department, cgpa, skills) VALUES (?, ?, ?, 'STUDENT', ?, ?, ?)";
+
+    public static String normalizeRole(String role) {
+        if (role == null) return "STUDENT";
+        String r = role.trim().toUpperCase();
+        if ("ADMIN".equals(r) || "FACULTY".equals(r) || "STUDENT".equals(r)) {
+            return r;
+        }
+        return "STUDENT";
+    }
+
+    public User authenticate(String email, String password) {
+        String sql = "SELECT user_id, full_name, email, password_hash, role, department, cgpa, skills, resume_path, placed " +
+                     "FROM users WHERE LOWER(email) = LOWER(?)";
         try (Connection con = DBConnection.getConnection();
              PreparedStatement ps = con.prepareStatement(sql)) {
-            ps.setString(1, user.getFullName());
-            ps.setString(2, user.getEmail());
+            ps.setString(1, email.trim());
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    String storedHash = rs.getString("password_hash");
+                    if (PasswordUtil.verifyPassword(password, storedHash)) {
+                        return mapUser(rs);
+                    }
+                }
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return null;
+    }
+
+    public String registerStudent(User user) {
+        user.setRole("STUDENT");
+        return registerUser(user);
+    }
+
+    public String registerUser(User user) {
+        String role = normalizeRole(user.getRole());
+        String sql = "INSERT INTO users (full_name, email, password_hash, role, department, cgpa, skills, placed) " +
+                     "VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setString(1, user.getFullName().trim());
+            ps.setString(2, user.getEmail().trim().toLowerCase());
             ps.setString(3, PasswordUtil.hashPassword(user.getPasswordHash()));
-            ps.setString(4, user.getDepartment());
-            ps.setDouble(5, user.getCgpa());
-            ps.setString(6, user.getSkills());
+            ps.setString(4, role);
+            ps.setString(5, (user.getDepartment() == null || user.getDepartment().isBlank())
+                    ? ("STUDENT".equals(role) ? "CSE" : "T&P Cell")
+                    : user.getDepartment().trim());
+            ps.setDouble(6, "STUDENT".equals(role) ? user.getCgpa() : 0.0);
+            ps.setString(7, user.getSkills() == null ? "" : user.getSkills().trim());
+            ps.setBoolean(8, false);
             return ps.executeUpdate() > 0 ? "OK" : "DB_ERROR";
         } catch (SQLException e) {
             e.printStackTrace();
@@ -35,48 +75,34 @@ public class UserDAO {
         }
     }
 
-    public User authenticate(String email, String plainPassword) {
-        String sql = "SELECT * FROM users WHERE email = ?";
-        try (Connection con = DBConnection.getConnection();
-             PreparedStatement ps = con.prepareStatement(sql)) {
-            ps.setString(1, email);
-            try (ResultSet rs = ps.executeQuery()) {
-                if (rs.next() && PasswordUtil.verifyPassword(plainPassword, rs.getString("password_hash"))) {
-                    return mapUser(rs);
-                }
-            }
-        } catch (SQLException e) {
-            e.printStackTrace();
-        }
-        return null;
-    }
-
-    public void updateProfileAndResume(int userId, double cgpa, String skills, String resumePath) {
-        String sql = (resumePath != null)
-                ? "UPDATE users SET cgpa=?, skills=?, resume_path=? WHERE user_id=?"
-                : "UPDATE users SET cgpa=?, skills=? WHERE user_id=?";
+    public boolean updateProfileAndResume(int userId, double cgpa, String skills, String resumePath) {
+        String sql = resumePath != null && !resumePath.isBlank()
+                ? "UPDATE users SET cgpa = ?, skills = ?, resume_path = ? WHERE user_id = ?"
+                : "UPDATE users SET cgpa = ?, skills = ? WHERE user_id = ?";
         try (Connection con = DBConnection.getConnection();
              PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setDouble(1, cgpa);
-            ps.setString(2, skills);
-            if (resumePath != null) {
+            ps.setString(2, skills == null ? "" : skills.trim());
+            if (resumePath != null && !resumePath.isBlank()) {
                 ps.setString(3, resumePath);
                 ps.setInt(4, userId);
             } else {
                 ps.setInt(3, userId);
             }
-            ps.executeUpdate();
+            return ps.executeUpdate() > 0;
         } catch (SQLException e) {
             e.printStackTrace();
+            return false;
         }
     }
 
     public List<User> getAllStudents() {
         List<User> list = new ArrayList<>();
-        String sql = "SELECT * FROM users WHERE role = 'STUDENT' ORDER BY cgpa DESC";
+        String sql = "SELECT user_id, full_name, email, role, department, cgpa, skills, resume_path, placed " +
+                     "FROM users WHERE UPPER(role) = 'STUDENT' ORDER BY user_id DESC";
         try (Connection con = DBConnection.getConnection();
-             Statement st = con.createStatement();
-             ResultSet rs = st.executeQuery(sql)) {
+             PreparedStatement ps = con.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
                 list.add(mapUser(rs));
             }
@@ -86,14 +112,19 @@ public class UserDAO {
         return list;
     }
 
-    public Map<String, Integer> getDepartmentPlacementStats() {
-        Map<String, Integer> stats = new LinkedHashMap<>();
-        String sql = "SELECT department, COUNT(*) AS placed_count FROM users WHERE role='STUDENT' AND is_placed=TRUE GROUP BY department";
+    public Map<String, int[]> getDepartmentPlacementStats() {
+        Map<String, int[]> stats = new LinkedHashMap<>();
+        String sql = "SELECT department, COUNT(*) AS total, " +
+                     "SUM(CASE WHEN placed = 1 THEN 1 ELSE 0 END) AS placed_count " +
+                     "FROM users WHERE UPPER(role) = 'STUDENT' GROUP BY department ORDER BY department";
         try (Connection con = DBConnection.getConnection();
-             Statement st = con.createStatement();
-             ResultSet rs = st.executeQuery(sql)) {
+             PreparedStatement ps = con.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
-                stats.put(rs.getString("department"), rs.getInt("placed_count"));
+                String dept = rs.getString("department");
+                int total = rs.getInt("total");
+                int placedCount = rs.getInt("placed_count");
+                stats.put(dept == null ? "Other" : dept, new int[]{total, placedCount});
             }
         } catch (SQLException e) {
             e.printStackTrace();
@@ -102,16 +133,16 @@ public class UserDAO {
     }
 
     private User mapUser(ResultSet rs) throws SQLException {
-        User u = new User();
-        u.setUserId(rs.getInt("user_id"));
-        u.setFullName(rs.getString("full_name"));
-        u.setEmail(rs.getString("email"));
-        u.setRole(rs.getString("role"));
-        u.setDepartment(rs.getString("department"));
-        u.setCgpa(rs.getDouble("cgpa"));
-        u.setSkills(rs.getString("skills"));
-        u.setResumePath(rs.getString("resume_path"));
-        u.setPlaced(rs.getBoolean("is_placed"));
-        return u;
+        User user = new User();
+        user.setUserId(rs.getInt("user_id"));
+        user.setFullName(rs.getString("full_name"));
+        user.setEmail(rs.getString("email"));
+        user.setRole(normalizeRole(rs.getString("role")));
+        user.setDepartment(rs.getString("department"));
+        user.setCgpa(rs.getDouble("cgpa"));
+        user.setSkills(rs.getString("skills"));
+        user.setResumePath(rs.getString("resume_path"));
+        user.setPlaced(rs.getBoolean("placed"));
+        return user;
     }
 }
