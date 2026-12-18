@@ -49,8 +49,8 @@ public class JobDAO {
                 }
                 con.commit();
             } catch (SQLException e) {
-                con.rollback();
-                throw e;
+                return false;
+    
             } finally {
                 con.setAutoCommit(true);
             }

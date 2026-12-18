@@ -63,38 +63,70 @@ public class StudentServlet extends HttpServlet {
             user.setSkills(skills);
             resp.sendRedirect(req.getContextPath() + "/student/dashboard?msg=Profile+updated");
 
-        } else if ("apply".equals(action)) {
-            int jobId = Integer.parseInt(req.getParameter("jobId"));
-            double minCgpa = Double.parseDouble(req.getParameter("minCgpa"));
-            String branches = req.getParameter("branches");
-
-            if (user.getCgpa() < minCgpa || branches == null || !branches.contains(user.getDepartment())) {
-                resp.sendRedirect(req.getContextPath() + "/student/dashboard?error=Eligibility+criteria+not+met");
-                return;
-            }
-            if (user.getResumePath() == null || user.getResumePath().trim().isEmpty()) {
-                resp.sendRedirect(req.getContextPath() + "/student/dashboard?error=Upload+your+resume+before+applying");
-                return;
-            }
-
-            boolean applied = jobDAO.applyForJob(jobId, user.getUserId());
-            resp.sendRedirect(req.getContextPath() + "/student/dashboard?"
-                    + (applied ? "msg=Application+submitted" : "error=Already+applied"));
-
-        } else if ("postStory".equals(action) && user.isPlaced()) {
-            try (Connection con = DBConnection.getConnection();
-                 PreparedStatement ps = con.prepareStatement(
-                         "INSERT INTO success_stories (student_id, company_name, role_offered, package_lpa, experience_text) VALUES (?, ?, ?, ?, ?)")) {
-                ps.setInt(1, user.getUserId());
-                ps.setString(2, req.getParameter("companyName"));
-                ps.setString(3, req.getParameter("roleOffered"));
-                ps.setDouble(4, Double.parseDouble(req.getParameter("packageLpa")));
-                ps.setString(5, req.getParameter("experienceText"));
-                ps.executeUpdate();
-            } catch (SQLException e) {
-                e.printStackTrace();
-            }
-            resp.sendRedirect(req.getContextPath() + "/student/dashboard?msg=Success+story+submitted+for+approval");
         }
+} else if ("apply".equals(action)) {
+    int jobId = Integer.parseInt(req.getParameter("jobId"));
+    double minCgpa = Double.parseDouble(req.getParameter("minCgpa"));
+    String branches = req.getParameter("branches");
+
+    if (user.getCgpa() < minCgpa
+            || branches == null
+            || !branches.contains(user.getDepartment())) {
+
+        resp.sendRedirect(req.getContextPath()
+                + "/student/dashboard?error=Eligibility+criteria+not+met");
+        return;
     }
+
+    if (user.getResumePath() == null
+            || user.getResumePath().trim().isEmpty()) {
+
+        resp.sendRedirect(req.getContextPath()
+                + "/student/dashboard?error=Upload+your+resume+before+applying");
+        return;
+    }
+
+    try {
+        boolean applied = jobDAO.applyForJob(jobId, user.getUserId());
+
+        if (applied) {
+            resp.sendRedirect(req.getContextPath()
+                    + "/student/dashboard?msg=Application+submitted");
+        } else {
+            resp.sendRedirect(req.getContextPath()
+                    + "/student/dashboard?error=Application+not+submitted.+Check+eligibility+or+whether+you+already+applied");
+        }
+
+    } catch (SQLException e) {
+        System.err.println("Failed to submit job application.");
+        e.printStackTrace();
+
+        resp.sendRedirect(req.getContextPath()
+                + "/student/dashboard?error=Database+error.+Please+try+again+later");
+    }
+
+} else if ("postStory".equals(action) && user.isPlaced()) {
+    try (Connection con = DBConnection.getConnection();
+         PreparedStatement ps = con.prepareStatement(
+                 "INSERT INTO success_stories (student_id, company_name, role_offered, package_lpa, experience_text) VALUES (?, ?, ?, ?, ?)")) {
+
+        ps.setInt(1, user.getUserId());
+        ps.setString(2, req.getParameter("companyName"));
+        ps.setString(3, req.getParameter("roleOffered"));
+        ps.setDouble(4, Double.parseDouble(req.getParameter("packageLpa")));
+        ps.setString(5, req.getParameter("experienceText"));
+
+        ps.executeUpdate();
+
+    } catch (SQLException e) {
+        System.err.println("Failed to submit success story.");
+        e.printStackTrace();
+
+        resp.sendRedirect(req.getContextPath()
+                + "/student/dashboard?error=Could+not+submit+success+story");
+        return;
+    }
+
+    resp.sendRedirect(req.getContextPath()
+            + "/student/dashboard?msg=Success+story+submitted+for+approval");
 }
