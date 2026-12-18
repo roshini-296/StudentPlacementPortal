@@ -23,6 +23,28 @@ public class AuthServlet extends HttpServlet {
     private static final String ADMIN_ACCESS_CODE = "ADMIN2026";
 
     private final UserDAO userDAO = new UserDAO();
+    @Override
+protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws IOException {
+    resp.setContentType("application/json;charset=UTF-8");
+    HttpSession session = req.getSession(false);
+    User user = (session != null) ? (User) session.getAttribute("user") : null;
+    if (user == null) {
+        resp.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+        resp.getWriter().write("{\"ok\":false}");
+        return;
+    }
+    resp.getWriter().write(
+        "{\"ok\":true," +
+        "\"userId\":" + user.getUserId() + "," +
+        "\"fullName\":\"" + user.getFullName().replace("\"", "\\\"") + "\"," +
+        "\"email\":\"" + user.getEmail().replace("\"", "\\\"") + "\"," +
+        "\"role\":\"" + user.getRole() + "\"," +
+        "\"department\":\"" + user.getDepartment() + "\"," +
+        "\"cgpa\":" + user.getCgpa() + "," +
+        "\"placed\":" + user.isPlaced() +
+        "}"
+    );
+}
 
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp)
