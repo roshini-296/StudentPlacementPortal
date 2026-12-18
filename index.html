@@ -1337,5 +1337,90 @@
   })();
 </script>
 </script>
+  <script>
+  (function () {
+    const APPS_KEY_PREFIX = "spp_applied_drives_";
+
+    function getCurrentEmailKey() {
+      const email =
+        (typeof currentUser !== "undefined" && currentUser && currentUser.email) ||
+        document.getElementById("studentEmail")?.textContent?.trim() ||
+        "guest";
+      return APPS_KEY_PREFIX + String(email).toLowerCase();
+    }
+
+    function loadAppliedDrives() {
+      try {
+        const raw = localStorage.getItem(getCurrentEmailKey());
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) return parsed;
+        }
+      } catch (_) {}
+      return [];
+    }
+
+    function saveAppliedDrives(ids) {
+      try {
+        localStorage.setItem(getCurrentEmailKey(), JSON.stringify(ids));
+      } catch (_) {}
+    }
+
+    // Wrap apply handler so every application is persisted per student
+    const prevApply = window.applyToDrive || window.handleApplyDrive;
+    function persistAndApply(driveId) {
+      const saved = loadAppliedDrives();
+      const idStr = String(driveId);
+      if (!saved.map(String).includes(idStr)) {
+        saved.push(driveId);
+        saveAppliedDrives(saved);
+      }
+      if (typeof appliedDriveIds !== "undefined" && Array.isArray(appliedDriveIds)) {
+        if (!appliedDriveIds.map(String).includes(idStr)) appliedDriveIds.push(driveId);
+      } else {
+        window.appliedDriveIds = saved;
+      }
+      if (typeof prevApply === "function") {
+        try { prevApply(driveId); } catch (_) {}
+      }
+      if (typeof renderStudentDashboard === "function") renderStudentDashboard();
+      if (typeof renderStudentPerfChart === "function") renderStudentPerfChart();
+    }
+
+    window.applyToDrive = persistAndApply;
+    window.handleApplyDrive = persistAndApply;
+
+    // Restore student's applied drives whenever Student Dashboard renders
+    const prevRenderStudent = window.renderStudentDashboard;
+    if (typeof prevRenderStudent === "function") {
+      window.renderStudentDashboard = function () {
+        const saved = loadAppliedDrives();
+        window.appliedDriveIds = saved;
+        if (typeof appliedDriveIds !== "undefined" && Array.isArray(appliedDriveIds)) {
+          appliedDriveIds.length = 0;
+          saved.forEach((id) => appliedDriveIds.push(id));
+        }
+        prevRenderStudent();
+
+        const kpiApps = document.getElementById("studentKpiApps");
+        if (kpiApps) kpiApps.textContent = String(saved.length);
+
+        const appsList = document.getElementById("applicationsList");
+        const drives = (typeof OPEN_DRIVES !== "undefined" && Array.isArray(OPEN_DRIVES)) ? OPEN_DRIVES : [];
+        if (appsList && saved.length > 0) {
+          appsList.innerHTML = saved
+            .map((id) => {
+              const d = drives.find((x) => String(x.id) === String(id));
+              const label = d ? `${d.company} — ${d.role}` : `Drive #${id}`;
+              return `<div class="d-flex justify-content-between align-items-center border-bottom py-1"><span>${label}</span><span class="badge bg-success-subtle text-success">Applied</span></div>`;
+            })
+            .join("");
+        }
+
+        if (typeof renderStudentPerfChart === "function") renderStudentPerfChart();
+      };
+    }
+  })();
+</script>
 </body>
 </html>
