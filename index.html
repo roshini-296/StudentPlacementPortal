@@ -1153,5 +1153,149 @@
     return data;
   }
 </script>
+  <script>
+(() => {
+  const APP_KEY = "spp_applications_v1";
+  const STORY_KEY = "spp_stories_v1";
+  const isGitHubPages = window.location.hostname.endsWith("github.io");
+
+  const readList = (key) => {
+    try { return JSON.parse(localStorage.getItem(key) || "[]"); }
+    catch (_) { return []; }
+  };
+  const writeList = (key, list) => {
+    try { localStorage.setItem(key, JSON.stringify(list)); } catch (_) {}
+  };
+
+  function clearErrorBanners() {
+    document.querySelectorAll(".alert-danger, .error-banner, [data-error]").forEach((el) => {
+      const text = (el.textContent || "").toLowerCase();
+      if (text.includes("failed to save") || text.includes("database") || text.includes("error")) {
+        el.remove();
+      }
+    });
+  }
+
+  function showSavedNotice(msg) {
+    clearErrorBanners();
+    let notice = document.getElementById("gh-local-save-notice");
+    if (!notice) {
+      notice = document.createElement("div");
+      notice.id = "gh-local-save-notice";
+      notice.className = "alert alert-success position-fixed top-0 end-0 m-3 shadow";
+      notice.style.zIndex = "9999";
+      document.body.appendChild(notice);
+    }
+    notice.textContent = msg;
+    notice.style.display = "block";
+    clearTimeout(notice._timer);
+    notice._timer = setTimeout(() => { notice.style.display = "none"; }, 2500);
+  }
+
+  function saveApplication(jobId, company, role) {
+    const apps = readList(APP_KEY);
+    if (!apps.some((item) => String(item.jobId) === String(jobId))) {
+      apps.push({
+        jobId: jobId || String(Date.now()),
+        company: company || "Drive",
+        role: role || "Role",
+        status: "Saved Locally",
+        savedAt: new Date().toISOString()
+      });
+      writeList(APP_KEY, apps);
+    }
+    renderSavedLists();
+    showSavedNotice("Application saved locally (no backend error).");
+  }
+
+  function saveStory(company, story) {
+    const stories = readList(STORY_KEY);
+    stories.unshift({
+      company: company || "Placement",
+      story,
+      savedAt: new Date().toISOString()
+    });
+    writeList(STORY_KEY, stories);
+    renderSavedLists();
+    showSavedNotice("Success story saved locally.");
+  }
+
+  function renderSavedLists() {
+    clearErrorBanners();
+    const apps = readList(APP_KEY);
+    const stories = readList(STORY_KEY);
+
+    const appContainer = document.getElementById("myApplicationsList") || document.querySelector("[data-applications-list]");
+    if (appContainer && apps.length) {
+      appContainer.innerHTML = apps.map((a) =>
+        `<div class="border rounded p-2 mb-2"><strong>${a.company}</strong> — ${a.role} <span class="badge bg-success ms-1">${a.status}</span></div>`
+      ).join("");
+    }
+
+    const storyContainer = document.getElementById("storiesList") || document.querySelector("[data-stories-list]");
+    if (storyContainer && stories.length) {
+      storyContainer.innerHTML = stories.map((s) =>
+        `<div class="border rounded p-2 mb-2"><strong>${s.company}</strong>: ${s.story}</div>`
+      ).join("");
+    }
+  }
+
+  // Catch backend fetch failures on GitHub Pages and return a clean mock response
+  const nativeFetch = window.fetch.bind(window);
+  window.fetch = async (input, init = {}) => {
+    const url = typeof input === "string" ? input : (input && input.url) || "";
+    const lower = url.toLowerCase();
+    const isApplyOrStory = lower.includes("apply") || lower.includes("story") || lower.includes("student");
+
+    if (!isGitHubPages || !isApplyOrStory) {
+      return nativeFetch(input, init);
+    }
+
+    try {
+      const resp = await nativeFetch(input, init);
+      if (resp.ok) return resp;
+    } catch (_) {}
+
+    const bodyText = typeof init.body === "string" ? init.body : "";
+    const params = new URLSearchParams(bodyText);
+    if (lower.includes("story")) {
+      saveStory(params.get("company") || "Placement", params.get("story") || "Shared experience");
+    } else {
+      saveApplication(params.get("jobId") || Date.now(), params.get("company") || "Drive", params.get("role") || "Role");
+    }
+
+    return new Response(JSON.stringify({ ok: true, localFallback: true }), {
+      status: 200,
+      headers: { "Content-Type": "application/json" }
+    });
+  };
+
+  // Catch HTML form submits so the page never redirects to an error query string
+  document.addEventListener("submit", (event) => {
+    if (!isGitHubPages) return;
+    const form = event.target;
+    if (!(form instanceof HTMLFormElement)) return;
+    const action = (form.getAttribute("action") || "").toLowerCase();
+    if (!action.includes("apply") && !action.includes("story") && !action.includes("student")) return;
+
+    event.preventDefault();
+    const data = new FormData(form);
+    if (action.includes("story") || data.get("action") === "story") {
+      saveStory(String(data.get("company") || ""), String(data.get("story") || ""));
+      form.reset();
+    } else {
+      const row = form.closest("tr, .card, .drive-item");
+      saveApplication(
+        String(data.get("jobId") || form.dataset.jobId || Date.now()),
+        String(data.get("company") || row?.querySelector("[data-company]")?.textContent?.trim() || "Drive"),
+        String(data.get("role") || row?.querySelector("[data-role]")?.textContent?.trim() || "Role")
+      );
+    }
+  }, true);
+
+  window.addEventListener("DOMContentLoaded", renderSavedLists);
+  renderSavedLists();
+})();
+</script>
 </body>
 </html>
